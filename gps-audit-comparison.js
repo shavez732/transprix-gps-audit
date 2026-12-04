@@ -131,18 +131,13 @@ function renderTable() {
 
     
 const sourceLink = x.source
-  ? `<a href="${esc(x.source)}"
-       target="_blank"
-       rel="noopener noreferrer">
+  ? `<a href="${esc(x.source)}" target="_blank" rel="noopener noreferrer">
        Ouvrir la source GPS
      </a>`
-  : x.searchUrl
-    ? `<a href="${esc(x.searchUrl)}"
-         target="_blank"
-         rel="noopener noreferrer">
-         Rechercher sur Google Maps
-       </a>`
-    : "Aucune source fournie";
+  : `
+      ${x.searchUrl ? `<a href="${esc(x.searchUrl)}" target="_blank" rel="noopener noreferrer">Rechercher sur Google Maps</a>` : ''}
+      ${x.pointUrl ? `<br><a href="${esc(x.pointUrl)}" target="_blank" rel="noopener noreferrer">Voir le point enregistré</a>` : ''}
+    `;
     
     return `
       <tr>
