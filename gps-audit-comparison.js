@@ -1,4 +1,3 @@
-
 /* TRANSPIX GPS AUDIT — COMPARATEUR GPS */
 (() => {
   "use strict";
