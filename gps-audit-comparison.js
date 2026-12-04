@@ -129,14 +129,21 @@ function renderTable() {
       x.geo === "Écart détecté" ? "bad" :
       x.geo === "Ambigu" ? "warn" : "";
 
-    const sourceLink = x.source
-      ? `<a href="${esc(x.source)}"
-           target="_blank"
-           rel="noopener noreferrer">
-           Ouvrir la source GPS
-         </a>`
-      : "Aucune source fournie";
-
+    
+const sourceLink = x.source
+  ? `<a href="${esc(x.source)}"
+       target="_blank"
+       rel="noopener noreferrer">
+       Ouvrir la source GPS
+     </a>`
+  : x.searchUrl
+    ? `<a href="${esc(x.searchUrl)}"
+         target="_blank"
+         rel="noopener noreferrer">
+         Rechercher sur Google Maps
+       </a>`
+    : "Aucune source fournie";
+    
     return `
       <tr>
         <td>${esc(x.file)}</td>
