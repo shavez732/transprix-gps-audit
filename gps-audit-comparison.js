@@ -1,1 +1,261 @@
 
+/* TRANSPIX GPS AUDIT — COMPARATEUR GPS */
+(() => {
+  "use strict";
+
+  const $ = id => document.getElementById(id);
+
+  const norm = s => String(s || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+
+  function distanceM(a, b) {
+    const R = 6371000;
+    const rad = x => x * Math.PI / 180;
+    const dLat = rad(b.lat - a.lat);
+    const dLon = rad(b.lon - a.lon);
+    const q = Math.sin(dLat / 2) ** 2 +
+      Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) *
+      Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(q));
+  }
+
+  function esc(s) {
+    return String(s ?? "").replace(/[&<>"']/g, c =>
+      ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]
+    );
+  }
+
+  function saveFile(name, content, type) {
+    const blob = new Blob([content], {type: type || "text/plain"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function createPanel() {
+    if (!$("auditResults") || $("gpsComparePanel")) return;
+
+    const panel = document.createElement("section");
+    panel.id = "gpsComparePanel";
+    panel.className = "panel";
+
+    panel.innerHTML = `
+      <h3>Comparaison des coordonnées GPS</h3>
+
+      <p>
+        Compare les lieux des fichiers de villes
+        avec les liens GPS extraits.
+      </p>
+
+      <label>Écart maximal concordant (mètres)</label>
+      <input id="gpsTolerance" type="number"
+        min="0" max="5000" value="30">
+
+      <div class="actions">
+        <button class="primary" id="gpsCompare">
+          Comparer les coordonnées
+        </button>
+
+        <button id="gpsCopy">
+          Copier les corrections
+        </button>
+
+        <button id="gpsDownload">
+          Télécharger les corrections
+        </button>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <b id="gpsGood">0</b>
+          <span>Concordants</span>
+        </div>
+        <div class="stat">
+          <b id="gpsBad">0</b>
+          <span>Écarts</span>
+        </div>
+        <div class="stat">
+          <b id="gpsMissing">0</b>
+          <span>Sans source exacte</span>
+        </div>
+        <div class="stat">
+          <b id="gpsAmbiguous">0</b>
+          <span>Ambigus</span>
+        </div>
+      </div>
+
+      <h4>Corrections JavaScript proposées</h4>
+      <pre class="code" id="gpsCorrections">
+Aucune comparaison effectuée.
+      </pre>
+    `;
+
+    $("auditResults").closest(".scroll")
+      ?.insertAdjacentElement("beforebegin", panel);
+
+    const head = $("auditResults").closest("table")
+      ?.querySelector("thead tr");
+
+    if (head) {
+      head.innerHTML = `
+        <th>Fichier</th>
+        <th>Ligne</th>
+        <th>Lieu</th>
+        <th>Latitude</th>
+        <th>Longitude</th>
+        <th>Distance</th>
+        <th>Statut GPS</th>
+      `;
+    }
+  }
+
+  function renderTable() {
+    const body = $("auditResults");
+    if (!body || !Array.isArray(auditOut)) return;
+
+    body.innerHTML = auditOut.map(x => {
+      const cls = x.geo === "Concordant" ? "ok" :
+        x.geo === "Écart détecté" ? "bad" :
+        x.geo === "Ambigu" ? "warn" : "";
+
+      return `
+        <tr>
+          <td>${esc(x.file)}</td>
+          <td>${x.line || "—"}</td>
+          <td>${esc(x.name)}</td>
+          <td>${x.lat}</td>
+          <td>${x.lon}</td>
+          <td>${x.distance == null ? "—" :
+            x.distance.toFixed(1) + " m"}</td>
+          <td><span class="badge ${cls}">
+            ${esc(x.geo || "Non vérifié")}
+          </span></td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  function compareGPS() {
+    if (!Array.isArray(auditOut) || !auditOut.length) {
+      alert("Charge d'abord les fichiers de villes.");
+      return;
+    }
+
+    if (!Array.isArray(linksOut) ||
+        !linksOut.some(x => x.ok)) {
+      alert("Analyse d'abord les liens GPS.");
+      return;
+    }
+
+    const tolerance = Math.max(0,
+      Math.min(5000, Number($("gpsTolerance").value) || 0)
+    );
+
+    const counts = {
+      "Concordant": 0,
+      "Écart détecté": 0,
+      "Sans source exacte": 0,
+      "Ambigu": 0
+    };
+
+    auditOut.forEach(place => {
+      place.distance = null;
+      place.source = null;
+
+      const key = norm(place.name);
+
+      const matches = linksOut.filter(link =>
+        link.ok &&
+        link.name &&
+        norm(link.name) === key &&
+        Number.isFinite(Number(link.lat)) &&
+        Number.isFinite(Number(link.lon))
+      );
+
+      if (matches.length === 0) {
+        place.geo = "Sans source exacte";
+      } else if (matches.length > 1) {
+        place.geo = "Ambigu";
+      } else {
+        const source = matches[0];
+
+        place.distance = distanceM(
+          {lat: Number(place.lat), lon: Number(place.lon)},
+          {lat: Number(source.lat), lon: Number(source.lon)}
+        );
+
+        place.source = source.url;
+        place.sourceLat = Number(source.lat);
+        place.sourceLon = Number(source.lon);
+
+        place.geo = place.distance <= tolerance
+          ? "Concordant"
+          : "Écart détecté";
+      }
+
+      counts[place.geo]++;
+    });
+
+    $("gpsGood").textContent = counts["Concordant"];
+    $("gpsBad").textContent = counts["Écart détecté"];
+    $("gpsMissing").textContent = counts["Sans source exacte"];
+    $("gpsAmbiguous").textContent = counts["Ambigu"];
+
+    const corrections = auditOut
+      .filter(x => x.geo === "Écart détecté")
+      .map(x => `
+ // Fichier : ${x.file}
+ // Ligne : ${x.line || "à retrouver"}
+ // Écart : ${x.distance.toFixed(1)} mètres
+ // Source GPS : ${x.source}
+ ${JSON.stringify(x.name)}: {
+   lat: ${x.sourceLat},
+   lon: ${x.sourceLon}
+ },
+      `.trim())
+      .join("\n\n");
+
+    $("gpsCorrections").textContent = corrections ||
+      "Aucune correction proposée. Vérifie les lieux sans source exacte ou ambigus.";
+
+    renderTable();
+
+    if ($("auditStatus")) {
+      $("auditStatus").textContent =
+        "Comparaison terminée. Les coordonnées proches sont concordantes avec la source fournie, mais cela ne certifie pas indépendamment l'identité du lieu.";
+    }
+  }
+
+  function connect() {
+    createPanel();
+
+    $("gpsCompare").onclick = compareGPS;
+
+    $("gpsCopy").onclick = () => {
+      navigator.clipboard.writeText(
+        $("gpsCorrections").textContent
+      );
+    };
+
+    $("gpsDownload").onclick = () => {
+      saveFile(
+        "corrections-gps-a-verifier.js",
+        $("gpsCorrections").textContent
+      );
+    };
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", connect);
+  } else {
+    connect();
+  }
+})();
