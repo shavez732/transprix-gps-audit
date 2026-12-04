@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TransPrix GPS Audit</title>
+<style>
+:root{font-family:Arial,sans-serif;color:#17243a;background:#f3f6fa}*{box-sizing:border-box}
+body{margin:0}header{background:#102a48;color:white;padding:24px max(18px,calc((100% - 1100px)/2))}
+h1{margin:0;font-size:25px}header p{color:#cbd8e7;margin-bottom:0}main{max-width:1100px;margin:24px auto;padding:0 16px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.tab,button{border:0;border-radius:8px;padding:11px 14px;cursor:pointer;font-weight:bold;background:#e3eaf2;color:#17324e}.active,.primary{background:#1769aa;color:white}
+.panel{background:white;border:1px solid #dce4ed;border-radius:12px;padding:18px;margin:14px 0}.hidden{display:none}
+textarea,input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}textarea{min-height:145px}
+.hint{color:#60738a;line-height:1.5}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:9px;border-bottom:1px solid #e6ebf1}th{background:#f4f7fa;color:#52657b}
+.scroll{overflow:auto}.code{white-space:pre-wrap;background:#102033;color:#e5efff;padding:12px;border-radius:8px;overflow-wrap:anywhere}
+.badge{padding:4px 8px;border-radius:20px;background:#eef2f6}.ok{background:#e0f4e7;color:#176535}.bad{background:#fde8e7;color:#a32b24}.warn{background:#fff1d5;color:#825400}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:15px 0}.stat{background:#f1f5f9;padding:13px;border-radius:9px}.stat b{display:block;font-size:23px}.small{font-size:12px;color:#66788d}
+@media(max-width:650px){.stats{grid-template-columns:repeat(2,1fr)}}
+</style></head>
+<body>
+<header><h1>TransPrix — GPS Audit & Extractor</h1><p>Extraction cartographique en lot et audit des coordonnées des villes.</p></header>
+<main>
+<nav><button class="tab active" data-page="extract">Extraction en masse</button><button class="tab" data-page="audit">Audit GitHub</button><button class="tab" data-page="report">Rapports</button></nav>
+<section id="extract" class="panel">
+<h2>Extraction de plusieurs liens GPS</h2>
+<p class="hint">Un lien par ligne. Formats acceptés : lien seul, « 1. lien » ou « Nom du lieu : lien ». Aucune recherche par nom n'est utilisée pour fabriquer des coordonnées. Les résultats Nominatim sont refusés.</p>
+<textarea id="links" placeholder="1. https://maps.app.goo.gl/…&#10;2. https://www.openstreetmap.org/?mlat=…&amp;mlon=…&#10;3. https://mapcarta.com/…"></textarea>
+<div class="actions"><button class="primary" id="analyze">Analyser les liens</button><button id="clear">Effacer</button></div><p id="extractStatus" class="hint"></p>
+<div class="scroll"><table><thead><tr><th>#</th><th>Lieu / source</th><th>Latitude</th><th>Longitude</th><th>Statut</th></tr></thead><tbody id="extractResults"></tbody></table></div>
+<h3>Code JavaScript</h3><div class="code" id="jsCode">Aucun résultat pour le moment.</div><div class="actions"><button id="copy">Copier le code</button><button id="downloadJs">Télécharger .js</button></div>
+</section>
+<section id="audit" class="panel hidden">
+<h2>Audit des fichiers de villes</h2><p class="hint">Lecture seule du dépôt source. Cette première version contrôle les coordonnées, la structure et les doublons exacts. Elle ne prétend pas confirmer la réalité géographique d'un lieu sans source cartographique indépendante.</p>
+<label>Dépôt GitHub (propriétaire/nom)</label><input id="repo" value="shavez732/transprix-douala"><br><br><label>Branche</label><input id="branch" value="main">
+<div class="actions"><button class="primary" id="load">Charger les fichiers</button></div><p id="auditStatus" class="hint"></p>
+<div class="stats"><div class="stat"><b id="filesN">0</b><span>Fichiers lus</span></div><div class="stat"><b id="placesN">0</b><span>Lieux analysés</span></div><div class="stat"><b id="invalidN">0</b><span>Coordonnées invalides</span></div><div class="stat"><b id="dupN">0</b><span>Positions dupliquées</span></div></div>
+<div class="scroll"><table><thead><tr><th>Fichier</th><th>Lieu</th><th>Latitude</th><th>Longitude</th><th>Contrôle</th><th>Audit géographique</th></tr></thead><tbody id="auditResults"></tbody></table></div>
+</section>
+<section id="report" class="panel hidden"><h2>Rapports</h2><p class="hint" id="reportText">Lance une extraction ou un audit pour obtenir un rapport.</p><button id="csv">Télécharger le rapport CSV</button></section>
+<p class="small">Version initiale. Aucun fichier du dépôt source n'est modifié. Une position valide en syntaxe n'est pas automatiquement une position géographique vérifiée.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);let linksOut=[],auditOut=[];
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['extract','audit','report'].forEach(x=>$(x).classList.toggle('hidden',x!==b.dataset.page));});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function point(a,b){let lat=Number(a),lon=Number(b);return Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=-90&&lat<=90&&lon>=-180&&lon<=180?{lat,lon}:null}
+function source(host){host=host.toLowerCase().replace(/^www\./,'');if(host==='maps.app.goo.gl'||host==='google.com'||host.endsWith('.google.com')||host==='goo.gl')return'Google Maps';if(host.includes('openstreetmap.org')||host==='osm.org')return'OpenStreetMap';if(host==='maps.apple.com')return'Apple Plans';if(host.includes('waze.com'))return'Waze';if(host.includes('mapcarta.com'))return'Mapcarta';if(host.includes('mapy.com'))return'Mapy.com';if(host.includes('2gis.'))return'2GIS';if(host.includes('yandex.'))return'Yandex';if(host.includes('bing.com'))return'Bing Maps';if(host.includes('mapquest.com'))return'MapQuest';return'Autre carte'}
+function parse(s){s=s.trim().replace(/^\d+[.)-]\s*/,'');let m=s.match(/^(.*?)\s*:\s*(https?:\/\/\S+)$/);if(m)return{name:m[1].trim(),url:m[2]};m=s.match(/https?:\/\/\S+/);return m?{name:'',url:m[0].replace(/[),;]+$/,'')}:null}
+async function resolve(url,src){let u=new URL(url),p=null,m;
+if(src==='OpenStreetMap'){p=point(u.searchParams.get('mlat'),u.searchParams.get('mlon'));if(!p&&(m=url.match(/#map=\d+\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)/)))p=point(m[1],m[2]);}
+if(src==='Google Maps'){m=url.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/);if(m)p=point(m[1],m[2]);if(!p){let q=u.searchParams.get('query')||u.searchParams.get('q');m=q&&q.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);if(m)p=point(m[1],m[2]);}}
+if(src==='Waze'&&(m=url.match(/[?&]ll=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/)))p=point(m[1],m[2]);
+if(src==='Apple Plans'){let ll=u.searchParams.get('ll')?.split(',');if(ll?.length===2)p=point(ll[0],ll[1]);}
+if(p)return{...p,name:'',method:'Coordonnées présentes dans le lien'};
+const r=await fetch('https://mapu.retiolus.net/unshortener?link='+encodeURIComponent(url),{headers:{Accept:'application/json'}});if(!r.ok)throw Error('Résolveur indisponible (HTTP '+r.status+')');
+const d=await r.json();if(d.nominatim===true)throw Error('Coordonnées Nominatim refusées : recherche textuelle, pas position issue de la fiche liée.');
+p=point(d.lat,d.long);if(!p)throw Error(src==='Mapcarta'?'Mapcarta détecté, mais aucune coordonnée exploitable n’a été retournée.':'Aucune coordonnée GPS valide retournée.');
+return{...p,name:d.name||'',method:'Lien résolu par le service cartographique'};
+}
+function render(){ $('extractResults').innerHTML=linksOut.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.name||'Nom non fourni')}<br><span class="small">${esc(x.source)}</span></td><td>${x.lat??'—'}</td><td>${x.lon??'—'}</td><td><span class="badge ${x.ok?'ok':'bad'}">${esc(x.status)}</span></td></tr>`).join('');$('jsCode').textContent=linksOut.filter(x=>x.ok&&x.name).map(x=>JSON.stringify(x.name)+': { lat: '+x.lat+', lon: '+x.lon+' },').join('\n')||'Aucune ligne prête : il faut un nom et des coordonnées valides.';report()}
+$('analyze').onclick=async()=>{let items=$('links').value.split(/\r?\n/).map(parse).filter(Boolean);if(!items.length){$('extractStatus').textContent='Colle au moins un lien.';return}let b=$('analyze');b.disabled=true;linksOut=[];$('extractStatus').textContent='Traitement séquentiel de '+items.length+' lien(s)…';for(let item of items){let src=source(new URL(item.url).hostname);try{let d=await resolve(item.url,src);linksOut.push({...d,name:item.name||d.name,url:item.url,source:src,ok:true,status:'Coordonnées extraites'});}catch(e){linksOut.push({name:item.name,url:item.url,source:src,ok:false,status:e.message});}}render();$('extractStatus').textContent=linksOut.filter(x=>x.ok).length+' réussi(s), '+linksOut.filter(x=>!x.ok).length+' échec(s).';b.disabled=false};
+$('clear').onclick=()=>{$('links').value='';linksOut=[];render();$('extractStatus').textContent=''};
+$('copy').onclick=()=>navigator.clipboard.writeText($('jsCode').textContent);
+function save(name,text,type='text/plain'){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([text],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
+$('downloadJs').onclick=()=>save('lieux-a-ajouter.js',$('jsCode').textContent);
+$('load').onclick=async()=>{let repo=$('repo').value.trim(),branch=$('branch').value.trim()||'main',b=$('load');b.disabled=true;$('auditStatus').textContent='Lecture du dépôt…';auditOut=[];try{let r=await fetch(`https://api.github.com/repos/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`);if(!r.ok)throw Error('GitHub API '+r.status);let tree=await r.json(),files=tree.tree.filter(x=>x.type==='blob'&&/\.js$/i.test(x.path)&&!x.path.includes('/'));$('filesN').textContent=files.length;for(let f of files){let q=await fetch(`https://raw.githubusercontent.com/${repo}/${branch}/${f.path}`);if(!q.ok)continue;let txt=await q.text(),re=/"([^"\n]+)"\s*:\s*\{\s*lat\s*:\s*(-?\d+(?:\.\d+)?)\s*,\s*lon\s*:\s*(-?\d+(?:\.\d+)?)(?:\s*,[^}]*)?\}/g,m;while((m=re.exec(txt)))auditOut.push({file:f.path,name:m[1],lat:Number(m[2]),lon:Number(m[3]),valid:!!point(m[2],m[3]),geo:'Non vérifié'});}
+let seen=new Set(),dups=0;auditOut.forEach(x=>{let k=x.lat+','+x.lon;if(seen.has(k))dups++;seen.add(k)});$('placesN').textContent=auditOut.length;$('invalidN').textContent=auditOut.filter(x=>!x.valid).length;$('dupN').textContent=dups;$('auditResults').innerHTML=auditOut.map(x=>`<tr><td>${esc(x.file)}</td><td>${esc(x.name)}</td><td>${x.lat}</td><td>${x.lon}</td><td><span class="badge ${x.valid?'ok':'bad'}">${x.valid?'Coordonnées valides':'Invalides'}</span></td><td><span class="badge warn">Non vérifié</span></td></tr>`).join('');$('auditStatus').textContent='Audit structurel terminé. Les lieux restent géographiquement non vérifiés sans source indépendante.';report()}catch(e){$('auditStatus').textContent='Erreur : '+e.message}finally{b.disabled=false}};
+$('csv').onclick=()=>{let rows=[['fichier','lieu','latitude','longitude','coordonnees_valides','audit_geographique'],...auditOut.map(x=>[x.file,x.name,x.lat,x.lon,x.valid?'oui':'non',x.geo])];save('rapport-audit-gps.csv',rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\n'),'text/csv;charset=utf-8')};
+function report(){$('reportText').textContent=`Liens traités : ${linksOut.length} | Extractions réussies : ${linksOut.filter(x=>x.ok).length} | Lieux audités : ${auditOut.length}. Les confirmations géographiques restent à effectuer à partir de sources indépendantes.`}
+render();
+</script></body></html>
