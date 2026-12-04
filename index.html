@@ -52,6 +52,9 @@ if(src==='Google Maps'){m=url.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/);
 if(src==='Waze'&&(m=url.match(/[?&]ll=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/)))p=point(m[1],m[2]);
 if(src==='Apple Plans'){let ll=u.searchParams.get('ll')?.split(',');if(ll?.length===2)p=point(ll[0],ll[1]);}
 
+(name+', '+city+', Cameroon');
+
+     
 $('load').onclick=async()=>{
   let repo=$('repo').value.trim();
   let branch=$('branch').value.trim()||'main';
@@ -82,6 +85,7 @@ $('load').onclick=async()=>{
     if(!r.ok) throw Error('GitHub API '+r.status);
 
     let tree=await r.json();
+
     let files=tree.tree.filter(x=>
       x.type==='blob' &&
       /\.js$/i.test(x.path) &&
@@ -98,7 +102,9 @@ $('load').onclick=async()=>{
       if(!q.ok) continue;
 
       let txt=await q.text();
+
       let re=/"([^"\n]+)"\s*:\s*\{\s*lat\s*:\s*(-?\d+(?:\.\d+)?)\s*,\s*lon\s*:\s*(-?\d+(?:\.\d+)?)(?:\s*,[^}]*)?\}/g;
+
       let m;
 
       const cityKey=f.path
@@ -145,7 +151,8 @@ $('load').onclick=async()=>{
     });
 
     $('placesN').textContent=auditOut.length;
-    $('invalidN').textContent=auditOut.filter(x=>!x.valid).length;
+    $('invalidN').textContent=
+      auditOut.filter(x=>!x.valid).length;
     $('dupN').textContent=dups;
 
     $('auditResults').innerHTML=auditOut.map(x=>`
@@ -161,14 +168,20 @@ $('load').onclick=async()=>{
             ${x.valid?'Coordonnées valides':'Coordonnées invalides'}
           </span>
           <br>
-          <span class="badge warn">À vérifier géographiquement</span>
+          <span class="badge warn">
+            À vérifier géographiquement
+          </span>
         </td>
         <td>
-          <a href="${esc(x.searchUrl)}" target="_blank" rel="noopener noreferrer">
+          <a href="${esc(x.searchUrl)}"
+             target="_blank"
+             rel="noopener noreferrer">
             Rechercher sur Google Maps
           </a>
           <br>
-          <a href="${esc(x.pointUrl)}" target="_blank" rel="noopener noreferrer">
+          <a href="${esc(x.pointUrl)}"
+             target="_blank"
+             rel="noopener noreferrer">
             Voir le point enregistré
           </a>
         </td>
@@ -177,6 +190,17 @@ $('load').onclick=async()=>{
 
     $('auditStatus').textContent=
       'Audit terminé : '+auditOut.length+
+      ' lieux analysés. Les liens Google Maps sont disponibles.';
+
+    report();
+
+  }catch(e){
+    $('auditStatus').textContent='Erreur : '+e.message;
+  }finally{
+    b.disabled=false;
+  }
+};
+                           
       
 $('csv').onclick=()=>{
   let rows=[
