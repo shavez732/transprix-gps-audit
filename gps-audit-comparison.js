@@ -105,43 +105,56 @@ Aucune comparaison effectuée.
       ?.querySelector("thead tr");
 
     if (head) {
-      head.innerHTML = `
-        <th>Fichier</th>
-        <th>Ligne</th>
-        <th>Lieu</th>
-        <th>Latitude</th>
-        <th>Longitude</th>
-        <th>Distance</th>
-        <th>Statut GPS</th>
-      `;
+      
+head.innerHTML = `
+  <th>Fichier</th>
+  <th>Ligne</th>
+  <th>Lieu</th>
+  <th>Latitude</th>
+  <th>Longitude</th>
+  <th>Distance</th>
+  <th>Statut GPS</th>
+  <th>Source GPS</th>
+`;
     }
   }
 
-  function renderTable() {
-    const body = $("auditResults");
-    if (!body || !Array.isArray(auditOut)) return;
+  
+function renderTable() {
+  const body = $("auditResults");
+  if (!body || !Array.isArray(auditOut)) return;
 
-    body.innerHTML = auditOut.map(x => {
-      const cls = x.geo === "Concordant" ? "ok" :
-        x.geo === "Écart détecté" ? "bad" :
-        x.geo === "Ambigu" ? "warn" : "";
+  body.innerHTML = auditOut.map(x => {
+    const cls = x.geo === "Concordant" ? "ok" :
+      x.geo === "Écart détecté" ? "bad" :
+      x.geo === "Ambigu" ? "warn" : "";
 
-      return `
-        <tr>
-          <td>${esc(x.file)}</td>
-          <td>${x.line || "—"}</td>
-          <td>${esc(x.name)}</td>
-          <td>${x.lat}</td>
-          <td>${x.lon}</td>
-          <td>${x.distance == null ? "—" :
-            x.distance.toFixed(1) + " m"}</td>
-          <td><span class="badge ${cls}">
-            ${esc(x.geo || "Non vérifié")}
-          </span></td>
-        </tr>
-      `;
-    }).join("");
-  }
+    const sourceLink = x.source
+      ? `<a href="${esc(x.source)}"
+           target="_blank"
+           rel="noopener noreferrer">
+           Ouvrir la source GPS
+         </a>`
+      : "Aucune source fournie";
+
+    return `
+      <tr>
+        <td>${esc(x.file)}</td>
+        <td>${x.line || "—"}</td>
+        <td>${esc(x.name)}</td>
+        <td>${x.lat}</td>
+        <td>${x.lon}</td>
+        <td>${x.distance == null ? "—" :
+          x.distance.toFixed(1) + " m"}</td>
+        <td><span class="badge ${cls}">
+          ${esc(x.geo || "À vérifier")}
+        </span></td>
+        <td>${sourceLink}</td>
+      </tr>
+    `;
+  }).join("");
+}
+
 
   function compareGPS() {
     if (!Array.isArray(auditOut) || !auditOut.length) {
