@@ -51,22 +51,166 @@ if(src==='OpenStreetMap'){p=point(u.searchParams.get('mlat'),u.searchParams.get(
 if(src==='Google Maps'){m=url.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/);if(m)p=point(m[1],m[2]);if(!p){let q=u.searchParams.get('query')||u.searchParams.get('q');m=q&&q.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);if(m)p=point(m[1],m[2]);}}
 if(src==='Waze'&&(m=url.match(/[?&]ll=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/)))p=point(m[1],m[2]);
 if(src==='Apple Plans'){let ll=u.searchParams.get('ll')?.split(',');if(ll?.length===2)p=point(ll[0],ll[1]);}
-if(p)return{...p,name:'',method:'Coordonnées présentes dans le lien'};
-const r=await fetch('https://mapu.retiolus.net/unshortener?link='+encodeURIComponent(url),{headers:{Accept:'application/json'}});if(!r.ok)throw Error('Résolveur indisponible (HTTP '+r.status+')');
-const d=await r.json();if(d.nominatim===true)throw Error('Coordonnées Nominatim refusées : recherche textuelle, pas position issue de la fiche liée.');
-p=point(d.lat,d.long);if(!p)throw Error(src==='Mapcarta'?'Mapcarta détecté, mais aucune coordonnée exploitable n’a été retournée.':'Aucune coordonnée GPS valide retournée.');
-return{...p,name:d.name||'',method:'Lien résolu par le service cartographique'};
-}
-function render(){ $('extractResults').innerHTML=linksOut.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.name||'Nom non fourni')}<br><span class="small">${esc(x.source)}</span></td><td>${x.lat??'—'}</td><td>${x.lon??'—'}</td><td><span class="badge ${x.ok?'ok':'bad'}">${esc(x.status)}</span></td></tr>`).join('');$('jsCode').textContent=linksOut.filter(x=>x.ok&&x.name).map(x=>JSON.stringify(x.name)+': { lat: '+x.lat+', lon: '+x.lon+' },').join('\n')||'Aucune ligne prête : il faut un nom et des coordonnées valides.';report()}
-$('analyze').onclick=async()=>{let items=$('links').value.split(/\r?\n/).map(parse).filter(Boolean);if(!items.length){$('extractStatus').textContent='Colle au moins un lien.';return}let b=$('analyze');b.disabled=true;linksOut=[];$('extractStatus').textContent='Traitement séquentiel de '+items.length+' lien(s)…';for(let item of items){let src=source(new URL(item.url).hostname);try{let d=await resolve(item.url,src);linksOut.push({...d,name:item.name||d.name,url:item.url,source:src,ok:true,status:'Coordonnées extraites'});}catch(e){linksOut.push({name:item.name,url:item.url,source:src,ok:false,status:e.message});}}render();$('extractStatus').textContent=linksOut.filter(x=>x.ok).length+' réussi(s), '+linksOut.filter(x=>!x.ok).length+' échec(s).';b.disabled=false};
-$('clear').onclick=()=>{$('links').value='';linksOut=[];render();$('extractStatus').textContent=''};
-$('copy').onclick=()=>navigator.clipboard.writeText($('jsCode').textContent);
-function save(name,text,type='text/plain'){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([text],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
-$('downloadJs').onclick=()=>save('lieux-a-ajouter.js',$('jsCode').textContent);
-$('load').onclick=async()=>{let repo=$('repo').value.trim(),branch=$('branch').value.trim()||'main',b=$('load');b.disabled=true;$('auditStatus').textContent='Lecture du dépôt…';auditOut=[];try{let r=await fetch(`https://api.github.com/repos/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`);if(!r.ok)throw Error('GitHub API '+r.status);let tree=await r.json(),files=tree.tree.filter(x=>x.type==='blob'&&/\.js$/i.test(x.path)&&!x.path.includes('/'));$('filesN').textContent=files.length;for(let f of files){let q=await fetch(`https://raw.githubusercontent.com/${repo}/${branch}/${f.path}`);if(!q.ok)continue;let txt=await q.text(),re=/"([^"\n]+)"\s*:\s*\{\s*lat\s*:\s*(-?\d+(?:\.\d+)?)\s*,\s*lon\s*:\s*(-?\d+(?:\.\d+)?)(?:\s*,[^}]*)?\}/g,m;while((m=re.exec(txt)))auditOut.push({file:f.path,name:m[1],lat:Number(m[2]),lon:Number(m[3]),valid:!!point(m[2],m[3]),geo:'Non vérifié'});}
-let seen=new Set(),dups=0;auditOut.forEach(x=>{let k=x.lat+','+x.lon;if(seen.has(k))dups++;seen.add(k)});$('placesN').textContent=auditOut.length;$('invalidN').textContent=auditOut.filter(x=>!x.valid).length;$('dupN').textContent=dups;$('auditResults').innerHTML=auditOut.map(x=>`<tr><td>${esc(x.file)}</td><td>${esc(x.name)}</td><td>${x.lat}</td><td>${x.lon}</td><td><span class="badge ${x.valid?'ok':'bad'}">${x.valid?'Coordonnées valides':'Invalides'}</span></td><td><span class="badge warn">Non vérifié</span></td></tr>`).join('');$('auditStatus').textContent='Audit structurel terminé. Les lieux restent géographiquement non vérifiés sans source indépendante.';report()}catch(e){$('auditStatus').textContent='Erreur : '+e.message}finally{b.disabled=false}};
-$('csv').onclick=()=>{let rows=[['fichier','lieu','latitude','longitude','coordonnees_valides','audit_geographique'],...auditOut.map(x=>[x.file,x.name,x.lat,x.lon,x.valid?'oui':'non',x.geo])];save('rapport-audit-gps.csv',rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\n'),'text/csv;charset=utf-8')};
-function report(){$('reportText').textContent=`Liens traités : ${linksOut.length} | Extractions réussies : ${linksOut.filter(x=>x.ok).length} | Lieux audités : ${auditOut.length}. Les confirmations géographiques restent à effectuer à partir de sources indépendantes.`}
+
+$('load').onclick=async()=>{
+  let repo=$('repo').value.trim();
+  let branch=$('branch').value.trim()||'main';
+  let b=$('load');
+
+  b.disabled=true;
+  $('auditStatus').textContent='Lecture du dépôt…';
+  auditOut=[];
+
+  const cities={
+    bafoussam:'Bafoussam',
+    bamenda:'Bamenda',
+    bertoua:'Bertoua',
+    buea:'Buea',
+    douala:'Douala',
+    ebolowa:'Ebolowa',
+    garoua:'Garoua',
+    maroua:'Maroua',
+    ngaoundere:'Ngaoundéré',
+    yaounde:'Yaoundé'
+  };
+
+  try{
+    let r=await fetch(
+      `https://api.github.com/repos/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`
+    );
+
+    if(!r.ok) throw Error('GitHub API '+r.status);
+
+    let tree=await r.json();
+    let files=tree.tree.filter(x=>
+      x.type==='blob' &&
+      /\.js$/i.test(x.path) &&
+      !x.path.includes('/')
+    );
+
+    $('filesN').textContent=files.length;
+
+    for(let f of files){
+      let q=await fetch(
+        `https://raw.githubusercontent.com/${repo}/${branch}/${f.path}`
+      );
+
+      if(!q.ok) continue;
+
+      let txt=await q.text();
+      let re=/"([^"\n]+)"\s*:\s*\{\s*lat\s*:\s*(-?\d+(?:\.\d+)?)\s*,\s*lon\s*:\s*(-?\d+(?:\.\d+)?)(?:\s*,[^}]*)?\}/g;
+      let m;
+
+      const cityKey=f.path
+        .replace(/\.js$/i,'')
+        .toLowerCase();
+
+      const city=cities[cityKey]||cityKey;
+
+      while((m=re.exec(txt))){
+        const name=m[1];
+        const lat=Number(m[2]);
+        const lon=Number(m[3]);
+
+        const searchUrl=
+          'https://www.google.com/maps/search/?api=1&query='+
+          encodeURIComponent(name+', '+city+', Cameroon');
+
+        const pointUrl=
+          'https://www.google.com/maps?q='+
+          encodeURIComponent(lat+','+lon);
+
+        auditOut.push({
+          file:f.path,
+          name,
+          lat,
+          lon,
+          valid:!!point(lat,lon),
+          geo:'À vérifier',
+          distance:null,
+          source:null,
+          searchUrl,
+          pointUrl
+        });
+      }
+    }
+
+    let seen=new Set();
+    let dups=0;
+
+    auditOut.forEach(x=>{
+      let k=x.lat+','+x.lon;
+      if(seen.has(k)) dups++;
+      seen.add(k);
+    });
+
+    $('placesN').textContent=auditOut.length;
+    $('invalidN').textContent=auditOut.filter(x=>!x.valid).length;
+    $('dupN').textContent=dups;
+
+    $('auditResults').innerHTML=auditOut.map(x=>`
+      <tr>
+        <td>${esc(x.file)}</td>
+        <td>—</td>
+        <td>${esc(x.name)}</td>
+        <td>${x.lat}</td>
+        <td>${x.lon}</td>
+        <td>—</td>
+        <td>
+          <span class="badge ${x.valid?'ok':'bad'}">
+            ${x.valid?'Coordonnées valides':'Coordonnées invalides'}
+          </span>
+          <br>
+          <span class="badge warn">À vérifier géographiquement</span>
+        </td>
+        <td>
+          <a href="${esc(x.searchUrl)}" target="_blank" rel="noopener noreferrer">
+            Rechercher sur Google Maps
+          </a>
+          <br>
+          <a href="${esc(x.pointUrl)}" target="_blank" rel="noopener noreferrer">
+            Voir le point enregistré
+          </a>
+        </td>
+      </tr>
+    `).join('');
+
+    $('auditStatus').textContent=
+      'Audit terminé : '+auditOut.length+
+      
+$('csv').onclick=()=>{
+  let rows=[
+    [
+      'fichier',
+      'lieu',
+      'latitude',
+      'longitude',
+      'coordonnees_valides',
+      'audit_geographique',
+      'recherche_google_maps',
+      'point_enregistre'
+    ],
+    ...auditOut.map(x=>[
+      x.file,
+      x.name,
+      x.lat,
+      x.lon,
+      x.valid?'oui':'non',
+      x.geo,
+      x.searchUrl||'',
+      x.pointUrl||''
+    ])
+  ];
+
+  save(
+    'rapport-audit-gps.csv',
+    rows.map(r=>
+      r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')
+    ).join('\n'),
+    'text/csv;charset=utf-8'
+  );
+};
+
 render();
 </script>
 <script src="./gps-audit-comparison.js"></script>
