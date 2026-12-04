@@ -40,197 +40,299 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;p
 <p class="small">Version initiale. Aucun fichier du dépôt source n'est modifié. Une position valide en syntaxe n'est pas automatiquement une position géographique vérifiée.</p>
 </main>
 <script>
-const $=id=>document.getElementById(id);let linksOut=[],auditOut=[];
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['extract','audit','report'].forEach(x=>$(x).classList.toggle('hidden',x!==b.dataset.page));});
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function point(a,b){let lat=Number(a),lon=Number(b);return Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=-90&&lat<=90&&lon>=-180&&lon<=180?{lat,lon}:null}
-function source(host){host=host.toLowerCase().replace(/^www\./,'');if(host==='maps.app.goo.gl'||host==='google.com'||host.endsWith('.google.com')||host==='goo.gl')return'Google Maps';if(host.includes('openstreetmap.org')||host==='osm.org')return'OpenStreetMap';if(host==='maps.apple.com')return'Apple Plans';if(host.includes('waze.com'))return'Waze';if(host.includes('mapcarta.com'))return'Mapcarta';if(host.includes('mapy.com'))return'Mapy.com';if(host.includes('2gis.'))return'2GIS';if(host.includes('yandex.'))return'Yandex';if(host.includes('bing.com'))return'Bing Maps';if(host.includes('mapquest.com'))return'MapQuest';return'Autre carte'}
-function parse(s){s=s.trim().replace(/^\d+[.)-]\s*/,'');let m=s.match(/^(.*?)\s*:\s*(https?:\/\/\S+)$/);if(m)return{name:m[1].trim(),url:m[2]};m=s.match(/https?:\/\/\S+/);return m?{name:'',url:m[0].replace(/[),;]+$/,'')}:null}
-async function resolve(url,src){let u=new URL(url),p=null,m;
-if(src==='OpenStreetMap'){p=point(u.searchParams.get('mlat'),u.searchParams.get('mlon'));if(!p&&(m=url.match(/#map=\d+\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)/)))p=point(m[1],m[2]);}
-if(src==='Google Maps'){m=url.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/);if(m)p=point(m[1],m[2]);if(!p){let q=u.searchParams.get('query')||u.searchParams.get('q');m=q&&q.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);if(m)p=point(m[1],m[2]);}}
-if(src==='Waze'&&(m=url.match(/[?&]ll=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/)))p=point(m[1],m[2]);
-if(src==='Apple Plans'){let ll=u.searchParams.get('ll')?.split(',');if(ll?.length===2)p=point(ll[0],ll[1]);}
+const $ = id => document.getElementById(id);
+let linksOut = [], auditOut = [];
 
-(name+', '+city+', Cameroon');
+document.querySelectorAll('.tab').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('.tab').forEach(x =>
+      x.classList.toggle('active', x === b)
+    );
+    ['extract', 'audit', 'report'].forEach(x =>
+      $(x).classList.toggle('hidden', x !== b.dataset.page)
+    );
+  };
+});
 
-     
-$('load').onclick=async()=>{
-  let repo=$('repo').value.trim();
-  let branch=$('branch').value.trim()||'main';
-  let b=$('load');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
+  '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+}[c]));
 
-  b.disabled=true;
-  $('auditStatus').textContent='Lecture du dépôt…';
-  auditOut=[];
+function point(a, b) {
+  const lat = Number(a), lon = Number(b);
+  return Number.isFinite(lat) && Number.isFinite(lon) &&
+    lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180
+    ? {lat, lon} : null;
+}
 
-  const cities={
-    bafoussam:'Bafoussam',
-    bamenda:'Bamenda',
-    bertoua:'Bertoua',
-    buea:'Buea',
-    douala:'Douala',
-    ebolowa:'Ebolowa',
-    garoua:'Garoua',
-    maroua:'Maroua',
-    ngaoundere:'Ngaoundéré',
-    yaounde:'Yaoundé'
+function source(host) {
+  host = host.toLowerCase().replace(/^www\./, '');
+  if (host.includes('google.') || host === 'maps.app.goo.gl' || host === 'goo.gl') return 'Google Maps';
+  if (host.includes('openstreetmap.org') || host === 'osm.org') return 'OpenStreetMap';
+  if (host === 'maps.apple.com') return 'Apple Plans';
+  if (host.includes('waze.com')) return 'Waze';
+  if (host.includes('mapcarta.com')) return 'Mapcarta';
+  if (host.includes('mapy.com')) return 'Mapy.com';
+  if (host.includes('2gis.')) return '2GIS';
+  if (host.includes('yandex.')) return 'Yandex';
+  if (host.includes('bing.com')) return 'Bing Maps';
+  if (host.includes('mapquest.com')) return 'MapQuest';
+  return 'Autre carte';
+}
+
+function parse(s) {
+  s = s.trim().replace(/^\d+[.)-]\s*/, '');
+  const m = s.match(/^(.*?)\s*:\s*(https?:\/\/\S+)$/);
+  if (m) return {name:m[1].trim(), url:m[2]};
+  const n = s.match(/https?:\/\/\S+/);
+  return n ? {name:'', url:n[0].replace(/[),;]+$/, '')} : null;
+}
+
+async function resolve(url, src) {
+  const u = new URL(url);
+  let p = null, m;
+
+  if (src === 'OpenStreetMap') {
+    p = point(u.searchParams.get('mlat'), u.searchParams.get('mlon'));
+    if (!p && (m = url.match(/#map=\d+\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)/)))
+      p = point(m[1], m[2]);
+  }
+
+  if (src === 'Google Maps') {
+    m = url.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/);
+    if (m) p = point(m[1], m[2]);
+
+    if (!p) {
+      const q = u.searchParams.get('query') || u.searchParams.get('q');
+      m = q && q.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
+      if (m) p = point(m[1], m[2]);
+    }
+
+    if (!p) {
+      m = url.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+      if (m) p = point(m[1], m[2]);
+    }
+  }
+
+  if (src === 'Waze') {
+    m = url.match(/[?&]ll=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+    if (m) p = point(m[1], m[2]);
+  }
+
+  if (src === 'Apple Plans') {
+    const ll = u.searchParams.get('ll')?.split(',');
+    if (ll?.length === 2) p = point(ll[0], ll[1]);
+  }
+
+  if (src === 'Mapy.com') {
+    m = url.match(/(?:x=)(-?\d+(?:\.\d+)?)(?:&y=)(-?\d+(?:\.\d+)?)/);
+    if (m) p = point(m[2], m[1]);
+  }
+
+  return p;
+}
+
+function save(filename, content, type) {
+  const blob = new Blob([content], {type});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function render() {
+  $('reportText').textContent =
+    `Extraction : ${linksOut.length} lien(s). Audit : ${auditOut.length} lieu(x).`;
+}
+
+$('analyze').onclick = async () => {
+  const lines = $('links').value.split('\n').filter(x => x.trim());
+  linksOut = [];
+  $('extractStatus').textContent = 'Analyse des liens en cours…';
+
+  for (const line of lines) {
+    const item = parse(line);
+    if (!item) {
+      linksOut.push({name:line, source:'Inconnu', ok:false, status:'Lien non reconnu'});
+      continue;
+    }
+
+    try {
+      const src = source(new URL(item.url).hostname);
+      const coords = await resolve(item.url, src);
+      linksOut.push({
+        name:item.name || src,
+        url:item.url,
+        source:src,
+        ok:!!coords,
+        lat:coords?.lat ?? '',
+        lon:coords?.lon ?? '',
+        status:coords ? 'Coordonnées extraites' : 'Coordonnées non trouvées dans le lien'
+      });
+    } catch (e) {
+      linksOut.push({
+        name:item.name || item.url,
+        url:item.url,
+        source:'Inconnu',
+        ok:false,
+        status:'Lien impossible à analyser'
+      });
+    }
+  }
+
+  $('extractResults').innerHTML = linksOut.map((x,i) => `
+    <tr>
+      <td>${i+1}</td>
+      <td>${esc(x.name)}<br><small>${esc(x.source)}</small></td>
+      <td>${x.lat}</td>
+      <td>${x.lon}</td>
+      <td>${esc(x.status)}</td>
+    </tr>
+  `).join('');
+
+  $('jsCode').textContent = linksOut
+    .filter(x => x.ok)
+    .map(x => `"${x.name.replace(/"/g, '\\"')}": { lat: ${x.lat}, lon: ${x.lon} },`)
+    .join('\n') || 'Aucune coordonnée exploitable.';
+
+  $('extractStatus').textContent =
+    `${linksOut.filter(x=>x.ok).length} lien(s) avec coordonnées extraites sur ${linksOut.length}.`;
+
+  render();
+};
+
+$('clear').onclick = () => {
+  $('links').value = '';
+  $('extractResults').innerHTML = '';
+  $('jsCode').textContent = 'Aucun résultat pour le moment.';
+  $('extractStatus').textContent = '';
+  linksOut = [];
+  render();
+};
+
+$('copy').onclick = async () => {
+  await navigator.clipboard.writeText($('jsCode').textContent);
+  $('extractStatus').textContent = 'Code copié.';
+};
+
+$('downloadJs').onclick = () => {
+  save('coordonnees-extraites.js', $('jsCode').textContent, 'text/javascript');
+};
+
+$('load').onclick = async () => {
+  const repo = $('repo').value.trim();
+  const branch = $('branch').value.trim() || 'main';
+  const b = $('load');
+
+  b.disabled = true;
+  $('auditStatus').textContent = 'Lecture du dépôt GitHub…';
+  auditOut = [];
+
+  const cities = {
+    bafoussam:'Bafoussam', bamenda:'Bamenda', bertoua:'Bertoua',
+    buea:'Buea', douala:'Douala', ebolowa:'Ebolowa',
+    garoua:'Garoua', maroua:'Maroua',
+    ngaoundere:'Ngaoundéré', yaounde:'Yaoundé'
   };
 
-  try{
-    let r=await fetch(
+  try {
+    const r = await fetch(
       `https://api.github.com/repos/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`
     );
+    if (!r.ok) throw Error('GitHub API : ' + r.status);
 
-    if(!r.ok) throw Error('GitHub API '+r.status);
-
-    let tree=await r.json();
-
-    let files=tree.tree.filter(x=>
-      x.type==='blob' &&
-      /\.js$/i.test(x.path) &&
-      !x.path.includes('/')
+    const tree = await r.json();
+    const files = tree.tree.filter(x =>
+      x.type === 'blob' && /\.js$/i.test(x.path) && !x.path.includes('/')
     );
 
-    $('filesN').textContent=files.length;
+    $('filesN').textContent = files.length;
 
-    for(let f of files){
-      let q=await fetch(
+    for (const f of files) {
+      const q = await fetch(
         `https://raw.githubusercontent.com/${repo}/${branch}/${f.path}`
       );
+      if (!q.ok) continue;
 
-      if(!q.ok) continue;
+      const txt = await q.text();
+      const cityKey = f.path.replace(/\.js$/i,'').toLowerCase();
+      const city = cities[cityKey] || cityKey;
 
-      let txt=await q.text();
-
-      let re=/"([^"\n]+)"\s*:\s*\{\s*lat\s*:\s*(-?\d+(?:\.\d+)?)\s*,\s*lon\s*:\s*(-?\d+(?:\.\d+)?)(?:\s*,[^}]*)?\}/g;
-
+      const re = /"([^"\n]+)"\s*:\s*\{\s*lat\s*:\s*(-?\d+(?:\.\d+)?)\s*,\s*lon\s*:\s*(-?\d+(?:\.\d+)?)/g;
       let m;
 
-      const cityKey=f.path
-        .replace(/\.js$/i,'')
-        .toLowerCase();
-
-      const city=cities[cityKey]||cityKey;
-
-      while((m=re.exec(txt))){
-        const name=m[1];
-        const lat=Number(m[2]);
-        const lon=Number(m[3]);
-
-        const searchUrl=
-          'https://www.google.com/maps/search/?api=1&query='+
-          encodeURIComponent(name+', '+city+', Cameroon');
-
-        const pointUrl=
-          'https://www.google.com/maps?q='+
-          encodeURIComponent(lat+','+lon);
+      while ((m = re.exec(txt))) {
+        const name = m[1];
+        const lat = Number(m[2]);
+        const lon = Number(m[3]);
+        const line = txt.slice(0, m.index).split('\n').length;
 
         auditOut.push({
-          file:f.path,
-          name,
-          lat,
-          lon,
+          file:f.path, line, name, lat, lon,
           valid:!!point(lat,lon),
           geo:'À vérifier',
           distance:null,
           source:null,
-          searchUrl,
-          pointUrl
+          searchUrl:'https://www.google.com/maps/search/?api=1&query=' +
+            encodeURIComponent(name+', '+city+', Cameroon'),
+          pointUrl:'https://www.google.com/maps?q=' +
+            encodeURIComponent(lat+','+lon)
         });
       }
     }
 
-    let seen=new Set();
-    let dups=0;
-
-    auditOut.forEach(x=>{
-      let k=x.lat+','+x.lon;
-      if(seen.has(k)) dups++;
-      seen.add(k);
+    const counts = {};
+    auditOut.forEach(x => {
+      const k = x.lat + ',' + x.lon;
+      counts[k] = (counts[k] || 0) + 1;
     });
+    const dups = Object.values(counts).reduce((n,v) => n + (v > 1 ? v : 0), 0);
 
-    $('placesN').textContent=auditOut.length;
-    $('invalidN').textContent=
-      auditOut.filter(x=>!x.valid).length;
-    $('dupN').textContent=dups;
+    $('placesN').textContent = auditOut.length;
+    $('invalidN').textContent = auditOut.filter(x => !x.valid).length;
+    $('dupN').textContent = dups;
 
-    $('auditResults').innerHTML=auditOut.map(x=>`
+    $('auditResults').innerHTML = auditOut.map(x => `
       <tr>
-        <td>${esc(x.file)}</td>
-        <td>—</td>
+        <td>${esc(x.file)}<br><small>Ligne ${x.line}</small></td>
         <td>${esc(x.name)}</td>
         <td>${x.lat}</td>
         <td>${x.lon}</td>
-        <td>—</td>
+        <td><span class="badge ${x.valid?'ok':'bad'}">${x.valid?'Coordonnées valides':'Coordonnées invalides'}</span></td>
         <td>
-          <span class="badge ${x.valid?'ok':'bad'}">
-            ${x.valid?'Coordonnées valides':'Coordonnées invalides'}
-          </span>
-          <br>
-          <span class="badge warn">
-            À vérifier géographiquement
-          </span>
-        </td>
-        <td>
-          <a href="${esc(x.searchUrl)}"
-             target="_blank"
-             rel="noopener noreferrer">
-            Rechercher sur Google Maps
-          </a>
-          <br>
-          <a href="${esc(x.pointUrl)}"
-             target="_blank"
-             rel="noopener noreferrer">
-            Voir le point enregistré
-          </a>
+          <span class="badge warn">À vérifier géographiquement</span><br>
+          <a href="${esc(x.searchUrl)}" target="_blank" rel="noopener noreferrer">Rechercher sur Google Maps</a><br>
+          <a href="${esc(x.pointUrl)}" target="_blank" rel="noopener noreferrer">Voir le point enregistré</a>
         </td>
       </tr>
     `).join('');
 
-    $('auditStatus').textContent=
-      'Audit terminé : '+auditOut.length+
-      ' lieux analysés. Les liens Google Maps sont disponibles.';
+    $('auditStatus').textContent =
+      `Audit terminé : ${auditOut.length} lieux analysés dans ${files.length} fichiers.`;
 
-    report();
-
-  }catch(e){
-    $('auditStatus').textContent='Erreur : '+e.message;
-  }finally{
-    b.disabled=false;
+    render();
+  } catch (e) {
+    $('auditStatus').textContent = 'Erreur : ' + e.message;
+  } finally {
+    b.disabled = false;
   }
 };
-                           
-      
-$('csv').onclick=()=>{
-  let rows=[
-    [
-      'fichier',
-      'lieu',
-      'latitude',
-      'longitude',
-      'coordonnees_valides',
-      'audit_geographique',
-      'recherche_google_maps',
-      'point_enregistre'
-    ],
-    ...auditOut.map(x=>[
-      x.file,
-      x.name,
-      x.lat,
-      x.lon,
-      x.valid?'oui':'non',
-      x.geo,
-      x.searchUrl||'',
-      x.pointUrl||''
+
+$('csv').onclick = () => {
+  const rows = [
+    ['fichier','ligne','lieu','latitude','longitude','coordonnees_valides','audit_geographique','recherche_google_maps','point_enregistre'],
+    ...auditOut.map(x => [
+      x.file,x.line,x.name,x.lat,x.lon,
+      x.valid?'oui':'non',x.geo,x.searchUrl,x.pointUrl
     ])
   ];
 
   save(
     'rapport-audit-gps.csv',
-    rows.map(r=>
-      r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')
-    ).join('\n'),
+    rows.map(r => r.map(v =>
+      '"' + String(v ?? '').replace(/"/g,'""') + '"'
+    ).join(';')).join('\n'),
     'text/csv;charset=utf-8'
   );
 };
