@@ -68,4 +68,7 @@ let seen=new Set(),dups=0;auditOut.forEach(x=>{let k=x.lat+','+x.lon;if(seen.has
 $('csv').onclick=()=>{let rows=[['fichier','lieu','latitude','longitude','coordonnees_valides','audit_geographique'],...auditOut.map(x=>[x.file,x.name,x.lat,x.lon,x.valid?'oui':'non',x.geo])];save('rapport-audit-gps.csv',rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\n'),'text/csv;charset=utf-8')};
 function report(){$('reportText').textContent=`Liens traités : ${linksOut.length} | Extractions réussies : ${linksOut.filter(x=>x.ok).length} | Lieux audités : ${auditOut.length}. Les confirmations géographiques restent à effectuer à partir de sources indépendantes.`}
 render();
-</script></body></html>
+</script>
+<script src="./gps-audit-comparison.js"></script>
+</body>
+</html>
