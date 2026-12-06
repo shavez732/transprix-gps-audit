@@ -247,54 +247,70 @@ function point(a, b) {
 }
 
 
+
 function source(host) {
-  host = host.toLowerCase().replace(/^www\./, '');
+  host = String(host || '')
+    .toLowerCase()
+    .replace(/\.$/, '')
+    .replace(/^www\./, '');
+
+  const isDomain = (...domains) =>
+    domains.some(domain =>
+      host === domain || host.endsWith('.' + domain)
+    );
 
   if (
-    host === 'google.com' ||
-    host.endsWith('.google.com') ||
-    host === 'maps.app.goo.gl' ||
-    host === 'goo.gl' ||
-    host === 'g.co' ||
-    host === 'g.page' ||
-    host === 'share.google'
+    isDomain(
+      'google.com',
+      'google.co.uk',
+      'google.fr',
+      'google.de',
+      'google.ca',
+      'maps.app.goo.gl',
+      'goo.gl',
+      'g.co',
+      'g.page',
+      'share.google'
+    )
   ) return 'Google Maps';
 
   if (
-    host === 'openstreetmap.org' ||
-    host.endsWith('.openstreetmap.org') ||
-    host === 'osm.org'
+    isDomain('openstreetmap.org', 'osm.org')
   ) return 'OpenStreetMap';
 
   if (
-    host === 'maps.apple.com' ||
-    host === 'maps.apple' ||
-    host === 'apple.co'
+    isDomain('maps.apple.com', 'maps.apple', 'apple.co')
   ) return 'Apple Plans';
 
-  if (host === 'waze.com' || host.endsWith('.waze.com')) return 'Waze';
+  if (isDomain('waze.com')) return 'Waze';
 
   if (
-    host.includes('yandex.') ||
-    host === 'ya.cc' ||
-    host === 'clck.ru'
+    isDomain(
+      'yandex.ru',
+      'yandex.com',
+      'yandex.kz',
+      'yandex.by',
+      'yandex.uz',
+      'yandex.com.tr',
+      'ya.cc',
+      'clck.ru'
+    )
   ) return 'Yandex Maps';
 
   if (
-    host === '2gis.com' ||
-    host.endsWith('.2gis.com') ||
-    host.includes('urbi.')
+    isDomain('2gis.com', '2gis.ru', '2gis.kz', '2gis.ae')
   ) return '2GIS / Urbi';
 
-  if (host === 'mapy.com' || host.endsWith('.mapy.com')) return 'Mapy.com';
-  if (host.includes('mapcarta.com')) return 'Mapcarta';
-  if (host.includes('bing.com')) return 'Bing Maps';
-  if (host.includes('mapquest.com')) return 'MapQuest';
-  if (host.includes('wikidata.org')) return 'Wikidata';
-  if (host.includes('wikipedia.org')) return 'Wikipédia';
+  if (isDomain('mapy.com')) return 'Mapy.com';
+  if (isDomain('mapcarta.com')) return 'Mapcarta';
+  if (isDomain('bing.com')) return 'Bing Maps';
+  if (isDomain('mapquest.com')) return 'MapQuest';
+  if (isDomain('wikidata.org')) return 'Wikidata';
+  if (isDomain('wikipedia.org')) return 'Wikipédia';
 
   return 'Autre service cartographique';
 }
+
 
 
 function parse(s) {
