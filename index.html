@@ -152,7 +152,77 @@ function updateVerifiedCount() {
   $('verifiedN').textContent =
     auditOut.filter(x => x.verified).length;
 }
+window.saveVerifiedGpsMatch = function(candidate, sourceUrl) {
+  if (!candidate || !/^https?:\/\//i.test(sourceUrl || '')) {
+    alert('Candidat ou lien source invalide.');
+    return false;
+  }
 
+  const index = auditOut.findIndex(x =>
+    x.file === candidate.file &&
+    Number(x.line) === Number(candidate.line) &&
+    x.name === candidate.name &&
+    Number(x.lat) === Number(candidate.lat) &&
+    Number(x.lon) === Number(candidate.lon)
+  );
+
+  if (index === -1) {
+    alert('Ce lieu est introuvable dans l’audit chargé.');
+    return false;
+  }
+
+  const record = auditOut[index];
+
+  record.source = sourceUrl;
+  record.geo = 'Concordant';
+  record.verified = true;
+
+  const key = placeKey(record);
+
+  gpsMetadata[key] = {
+    ...(gpsMetadata[key] || {}),
+    geo: 'Concordant',
+    source: sourceUrl
+  };
+
+  verifiedPlaces.add(key);
+
+  saveGpsMetadata();
+  saveVerifiedPlaces();
+  updateVerifiedCount();
+
+  const row = $('auditResults').querySelectorAll('tr')[index];
+
+  if (row) {
+    const badge = row.querySelector('.geo-status');
+    const button = row.querySelector('[data-verify]');
+    const sourceInput = row.querySelector('[data-gps-source]');
+    const preview = row.querySelector('.gps-source-preview');
+    const statusSelect = row.querySelector('[data-gps-status]');
+
+    if (badge) {
+      badge.className = 'badge geo-status ok';
+      badge.textContent = 'Lieu vérifié';
+    }
+
+    if (button) {
+      button.textContent = 'Retirer la validation';
+    }
+
+    if (sourceInput) sourceInput.value = sourceUrl;
+    if (statusSelect) statusSelect.value = 'Concordant';
+
+    if (preview) {
+      preview.innerHTML =
+        `<a href="${esc(sourceUrl)}" target="_blank" rel="noopener noreferrer">Ouvrir la source GPS</a>`;
+    }
+  }
+
+  $('auditStatus').textContent =
+    'Source enregistrée et lieu marqué comme vérifié sur cet appareil.';
+
+  return true;
+};
 
 document.querySelectorAll('.tab').forEach(b => {
   b.onclick = () => {
