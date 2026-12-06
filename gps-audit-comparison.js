@@ -264,7 +264,7 @@ const sourceLink = x.source
             place.name
           );
 
-          if (similarity <= 0) return null;
+       if (similarity <= 0 && distance > tolerance) return null; 
 
           const distance = distanceM(
             {
