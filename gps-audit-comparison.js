@@ -560,47 +560,76 @@ const sourceLink = x.source
         const candidateMap =
           `https://www.google.com/maps?q=${candidate.lat},${candidate.lon}`;
 
-        html += `
-          <div class="candidate-item">
-            <h4>Candidat ${index + 1} : ${esc(candidate.name)}</h4>
+                html += `
+          <div class="candidate-item" style="
+            border:1px solid #d5dce5;
+            border-radius:12px;
+            padding:16px;
+            margin:14px 0;
+            background:#fff;
+          ">
+            <h3 style="margin-top:0;">
+              ${esc(candidate.name)}
+            </h3>
 
-            <p><strong>Fichier :</strong> ${esc(candidate.file)}</p>
-            <strong>Statut du type :</strong> ${esc(source.typeStatus)}
-(${esc(source.type)})
-            <p><strong>Ligne :</strong> ${candidate.line || "À retrouver"}</p>
+            <p style="margin:6px 0;color:#555;">
+              Fichier : <strong>${esc(candidate.file)}</strong>
+              — Ligne : <strong>${candidate.line || "À retrouver"}</strong>
+            </p>
 
-            <p>
-              <strong>Distance réelle :</strong>
-              ${candidate.distance.toFixed(1)} mètres
+            <div style="
+              display:grid;
+              grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+              gap:12px;
+              margin:16px 0;
+            ">
+              <div style="
+                background:#f1f5f9;
+                padding:12px;
+                border-radius:8px;
+              ">
+                <strong>Coordonnées de la source</strong>
+                <p>${source.sourceLat}, ${source.sourceLon}</p>
+              </div>
+
+              <div style="
+                background:#f1f5f9;
+                padding:12px;
+                border-radius:8px;
+              ">
+                <strong>Coordonnées TransPrix</strong>
+                <p>${candidate.lat}, ${candidate.lon}</p>
+              </div>
+            </div>
+
+            <p style="
+              font-size:20px;
+              font-weight:bold;
+              margin:12px 0;
+            ">
+              Distance : ${candidate.distance.toFixed(1)} mètres
             </p>
 
             <p>
-              <strong>Ressemblance des noms :</strong>
+              Ressemblance des noms :
               ${(candidate.similarity * 100).toFixed(1)} %
             </p>
 
-            <p>
-              <strong>Coordonnées TransPrix :</strong>
-              ${candidate.lat}, ${candidate.lon}
+            <p style="
+              background:#fff7ed;
+              padding:10px;
+              border-radius:8px;
+            ">
+              À confirmer : vérifie que la source et le lieu TransPrix
+              désignent bien le même endroit.
             </p>
 
-            <p>
-              <a href="${candidateMap}" target="_blank"
-                 rel="noopener noreferrer">
-                Voir le point TransPrix sur Google Maps
-              </a>
-            </p>
-
-            <p>
-              <strong>Attention :</strong>
-              la proximité et la ressemblance des noms
-              ne prouvent pas que les deux points désignent
-              le même lieu. Aucune association n'est validée ici.
-            </p>
+            <a href="${candidateMap}" target="_blank"
+               rel="noopener noreferrer">
+              Voir le point TransPrix sur Google Maps
+            </a>
           </div>
-          <hr>
         `;
-      });
 
       html += `</section>`;
     });
