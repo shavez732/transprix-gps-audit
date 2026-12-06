@@ -159,6 +159,7 @@ function render() {
     `Extraction : ${linksOut.length} lien(s). Audit : ${auditOut.length} lieu(x).`;
 }
 
+ 
 $('analyze').onclick = async () => {
   const lines = $('links').value.split('\n').filter(x => x.trim());
   linksOut = [];
@@ -166,54 +167,76 @@ $('analyze').onclick = async () => {
 
   for (const line of lines) {
     const item = parse(line);
+
     if (!item) {
-      linksOut.push({name:line, source:'Inconnu', ok:false, status:'Lien non reconnu'});
+      linksOut.push({
+        name: line,
+        source: 'Inconnu',
+        url: '',
+        ok: false,
+        status: 'Lien non reconnu'
+      });
       continue;
     }
 
+    let src = 'Inconnu';
+
     try {
-      const src = source(new URL(item.url).hostname);
-      const coords = await resolve(item.url, src);
+      src = source(new URL(item.url).hostname);
+      const resolved = await resolve(item.url, src);
+
       linksOut.push({
-        name:item.name || src,
-        url:item.url,
-        source:src,
-        ok:!!coords,
-        lat:coords?.lat ?? '',
-        lon:coords?.lon ?? '',
-        status:coords ? 'Coordonnées extraites' : 'Coordonnées non trouvées dans le lien'
+        name: resolved.name,
+        url: item.url,
+        source: resolved.source || src,
+        ok: true,
+        lat: resolved.lat,
+        lon: resolved.lon,
+        status: 'Coordonnées extraites — position à vérifier'
       });
+
     } catch (e) {
       linksOut.push({
-        name:item.name || item.url,
-        url:item.url,
-        source:'Inconnu',
-        ok:false,
-        status:'Lien impossible à analyser'
+        name: item.name || item.url,
+        url: item.url,
+        source: src,
+        ok: false,
+        status: e.message || 'Échec de la résolution du lien'
       });
     }
   }
 
-  $('extractResults').innerHTML = linksOut.map((x,i) => `
+  $('extractResults').innerHTML = linksOut.map((x, i) => `
     <tr>
-      <td>${i+1}</td>
+      <td>${i + 1}</td>
       <td>${esc(x.name)}<br><small>${esc(x.source)}</small></td>
-      <td>${x.lat}</td>
-      <td>${x.lon}</td>
+      <td>${x.ok ? esc(x.lat) : '—'}</td>
+      <td>${x.ok ? esc(x.lon) : '—'}</td>
       <td>${esc(x.status)}</td>
+      <td>
+        ${x.url
+          ? `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Ouvrir la source</a>`
+          : '—'}
+      </td>
     </tr>
   `).join('');
 
   $('jsCode').textContent = linksOut
     .filter(x => x.ok)
-    .map(x => `"${x.name.replace(/"/g, '\\"')}": { lat: ${x.lat}, lon: ${x.lon} },`)
-    .join('\n') || 'Aucune coordonnée exploitable.';
+    .map(x =>
+      `// Source cartographique : ${x.source}\n` +
+      `// Lien de vérification : ${x.url}\n` +
+      `${JSON.stringify(x.name)}: { lat: ${x.lat}, lon: ${x.lon} },`
+    )
+    .join('\n\n') || 'Aucune coordonnée exploitable.';
 
   $('extractStatus').textContent =
-    `${linksOut.filter(x=>x.ok).length} lien(s) avec coordonnées extraites sur ${linksOut.length}.`;
+    `${linksOut.filter(x => x.ok).length} lien(s) avec coordonnées extraites sur ${linksOut.length}. Attention : les positions restent à vérifier géographiquement.`;
 
   render();
 };
+
+
 
 $('clear').onclick = () => {
   $('links').value = '';
