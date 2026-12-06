@@ -662,6 +662,16 @@ $('csv').onclick = () => {
 };
 
 render();
+ $('goTop').onclick = () => {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+$('goBottom').onclick = () => {
+  window.scrollTo({
+    top: document.documentElement.scrollHeight,
+    behavior: 'smooth'
+  });
+};
 </script>
 <script src="./gps-audit-comparison.js"></script>
 </body>
