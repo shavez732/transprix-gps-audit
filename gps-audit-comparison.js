@@ -630,7 +630,7 @@ const sourceLink = x.source
             </a>
           </div>
         `;
-
+      });
       html += `</section>`;
     });
 
