@@ -408,6 +408,20 @@ const sourceLink = x.source
     }
 
     const results = [];
+        // Récupérer les lieux déjà vérifiés et enregistrés.
+    let verifiedKeys = new Set();
+
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem('transprixGpsAuditVerified') || '[]'
+      );
+
+      if (Array.isArray(saved)) {
+        verifiedKeys = new Set(saved);
+      }
+    } catch (e) {
+      verifiedKeys = new Set();
+    }
 
     linksOut.forEach(source => {
       if (
@@ -420,6 +434,13 @@ const sourceLink = x.source
 
       const candidates = auditOut
         .map(place => {
+                    // Ne jamais reproposer un lieu déjà vérifié.
+          const verificationKey =
+            `${place.file}::${place.name}::${place.lat}::${place.lon}`;
+
+          if (place.verified || verifiedKeys.has(verificationKey)) {
+            return null;
+          }
           const placeLat = Number(place.lat);
           const placeLon = Number(place.lon);
 
