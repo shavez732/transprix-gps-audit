@@ -223,7 +223,7 @@ Aucune comparaison effectuée.
 
     $("auditResults").closest(".scroll")
       ?.insertAdjacentElement("beforebegin", panel);
-
+    renderNewPlaces();
     const head = $("auditResults").closest("table")
       ?.querySelector("thead tr");
 
