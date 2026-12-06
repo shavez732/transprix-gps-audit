@@ -308,6 +308,61 @@ function parse(s) {
 
 
 async function resolve(url, src) {
+ 
+  if (src === 'Mapcarta') {
+    const mapcartaId = new URL(url).pathname.match(/\/N(\d+)(?:\/|$)/i);
+
+    if (mapcartaId) {
+      const osmId = mapcartaId[1];
+
+      const response = await fetch(
+        `https://api.openstreetmap.org/api/0.6/node/${osmId}`,
+        {
+          cache: 'no-store',
+          headers: { 'Accept': 'application/xml' }
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error('OpenStreetMap : HTTP ' + response.status);
+      }
+
+      const xml = new DOMParser().parseFromString(
+        await response.text(),
+        'application/xml'
+      );
+
+      const node = xml.querySelector('node');
+
+      if (!node) {
+        throw new Error('Nœud Mapcarta introuvable dans OpenStreetMap');
+      }
+
+      const coords = point(
+        node.getAttribute('lat'),
+        node.getAttribute('lon')
+      );
+
+      const name = xml.querySelector('tag[k="name"]')
+        ?.getAttribute('v') || '';
+
+      if (!coords) {
+        throw new Error('Coordonnées Mapcarta invalides');
+      }
+
+      if (!name) {
+        throw new Error('Nom du lieu absent dans les données OpenStreetMap');
+      }
+
+      return {
+        name,
+        lat: coords.lat,
+        lon: coords.lon,
+        source: 'Mapcarta'
+      };
+    }
+  }
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
 
