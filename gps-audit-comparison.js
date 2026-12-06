@@ -348,7 +348,8 @@ const sourceLink = x.source
           <h4>Source GPS : ${esc(source.sourceName)}</h4>
 
           <p>
-            <strong>Type détecté :</strong> ${esc(source.type)}
+            <strong>Statut du type :</strong> ${esc(source.typeStatus)}
+(${esc(source.type)})
           </p>
 
           <p>
@@ -386,6 +387,8 @@ const sourceLink = x.source
             <h4>Candidat ${index + 1} : ${esc(candidate.name)}</h4>
 
             <p><strong>Fichier :</strong> ${esc(candidate.file)}</p>
+            <strong>Statut du type :</strong> ${esc(source.typeStatus)}
+(${esc(source.type)})
             <p><strong>Ligne :</strong> ${candidate.line || "À retrouver"}</p>
 
             <p>
