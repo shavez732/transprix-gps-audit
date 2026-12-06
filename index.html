@@ -388,6 +388,73 @@ async function resolve(url, src) {
   } finally {
     clearTimeout(timer);
   }
+   // 2. Secours Waze : tenter de résoudre l'identifiant Google Place
+  // via une URL Google Maps, sans extraire de coordonnées de l'URL.
+  if (src === 'Waze') {
+    const wazeTarget = parsedUrl.searchParams.get('to') || '';
+    const placeMatch = wazeTarget.match(/^place\.([A-Za-z0-9_-]+)$/);
+
+    if (placeMatch) {
+      const placeId = placeMatch[1];
+      const googleUrl =
+        'https://www.google.com/maps/search/?api=1' +
+        '&query=' + encodeURIComponent(placeId) +
+        '&query_place_id=' + encodeURIComponent(placeId);
+
+      const wazeController = new AbortController();
+      const wazeTimer = setTimeout(
+        () => wazeController.abort(),
+        15000
+      );
+
+      try {
+        const response = await fetch(
+          'https://mapu.retiolus.net/unshortener?link=' +
+            encodeURIComponent(googleUrl),
+          {
+            method: 'GET',
+            cache: 'no-store',
+            signal: wazeController.signal,
+            headers: {
+              Accept: 'application/json',
+              'Cache-Control': 'no-cache'
+            }
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error('Google Maps HTTP ' + response.status);
+        }
+
+        const data = await response.json();
+        const name = typeof data?.name === 'string'
+          ? data.name.trim()
+          : '';
+        const coords = point(data?.lat, data?.long ?? data?.lon);
+
+        if (!name || !coords) {
+          throw new Error('Nom ou coordonnées absents.');
+        }
+
+        return {
+          name,
+          lat: coords.lat,
+          lon: coords.lon,
+          source: 'Waze / Google Maps'
+        };
+
+      } catch (error) {
+        erreurPrincipale +=
+          ' | Secours Waze : ' +
+          (error.name === 'AbortError'
+            ? 'délai dépassé.'
+            : error.message);
+
+      } finally {
+        clearTimeout(wazeTimer);
+      }
+    }
+  }
 
   // 2. Secours : interrogation de l'objet réel OpenStreetMap.
   // Cela couvre aussi les identifiants OSM utilisés par Mapcarta.
