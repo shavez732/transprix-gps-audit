@@ -555,11 +555,11 @@ $('auditResults').onclick = e => {
 };
 
 $('csv').onclick = () => {
-  const rows = [
-    ['fichier','ligne','lieu','latitude','longitude','coordonnees_valides','audit_geographique','recherche_google_maps','point_enregistre'],
+    const rows = [
+    ['fichier','ligne','lieu','latitude','longitude','coordonnees_valides','statut_gps','source_gps','verification_manuelle','recherche_google_maps','point_enregistre'],
     ...auditOut.map(x => [
       x.file,x.line,x.name,x.lat,x.lon,
-      x.valid?'oui':'non',x.geo,x.searchUrl,x.pointUrl
+      x.valid?'oui':'non',x.geo,x.source,x.verified?'oui':'non',x.searchUrl,x.pointUrl
     ])
   ];
 
