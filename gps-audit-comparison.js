@@ -300,6 +300,111 @@ const sourceLink = x.source
     return results;
   }
   
+  function renderCandidates(results) {
+    const container = $("gpsCandidates");
+    if (!container) return;
+
+    if (!results.length) {
+      container.innerHTML =
+        "Aucun candidat exploitable. Vérifie les liens GPS et les types de lieux.";
+      return;
+    }
+
+    let html = "";
+
+    results.forEach(source => {
+      const sourceMap =
+        `https://www.google.com/maps?q=${source.sourceLat},${source.sourceLon}`;
+
+      const safeSourceUrl =
+        /^https?:\/\//i.test(source.sourceUrl || "")
+          ? esc(source.sourceUrl)
+          : "";
+
+      html += `
+        <section class="panel">
+          <h4>Source GPS : ${esc(source.sourceName)}</h4>
+
+          <p>
+            <strong>Type détecté :</strong> ${esc(source.type)}
+          </p>
+
+          <p>
+            <strong>Coordonnées source :</strong>
+            ${source.sourceLat}, ${source.sourceLon}
+          </p>
+
+          <p>
+            <a href="${sourceMap}" target="_blank"
+               rel="noopener noreferrer">
+              Voir la position source sur Google Maps
+            </a>
+            ${safeSourceUrl ? `
+              <br>
+              <a href="${safeSourceUrl}" target="_blank"
+                 rel="noopener noreferrer">
+                Ouvrir le lien GPS original
+              </a>
+            ` : ""}
+          </p>
+
+          <h4>Candidats TransPrix (${source.candidates.length})</h4>
+      `;
+
+      if (!source.candidates.length) {
+        html += `<p>Aucun candidat trouvé dans le rayon choisi.</p>`;
+      }
+
+      source.candidates.forEach((candidate, index) => {
+        const candidateMap =
+          `https://www.google.com/maps?q=${candidate.lat},${candidate.lon}`;
+
+        html += `
+          <div class="candidate-item">
+            <h4>Candidat ${index + 1} : ${esc(candidate.name)}</h4>
+
+            <p><strong>Fichier :</strong> ${esc(candidate.file)}</p>
+            <p><strong>Ligne :</strong> ${candidate.line || "À retrouver"}</p>
+
+            <p>
+              <strong>Distance réelle :</strong>
+              ${candidate.distance.toFixed(1)} mètres
+            </p>
+
+            <p>
+              <strong>Ressemblance des noms :</strong>
+              ${(candidate.similarity * 100).toFixed(1)} %
+            </p>
+
+            <p>
+              <strong>Coordonnées TransPrix :</strong>
+              ${candidate.lat}, ${candidate.lon}
+            </p>
+
+            <p>
+              <a href="${candidateMap}" target="_blank"
+                 rel="noopener noreferrer">
+                Voir le point TransPrix sur Google Maps
+              </a>
+            </p>
+
+            <p>
+              <strong>Attention :</strong>
+              la proximité et la ressemblance des noms
+              ne prouvent pas que les deux points désignent
+              le même lieu. Aucune association n'est validée ici.
+            </p>
+          </div>
+          <hr>
+        `;
+      });
+
+      html += `</section>`;
+    });
+
+    container.innerHTML = html;
+  }
+
   function compareGPS() {
     if (!Array.isArray(auditOut) || !auditOut.length) {
       alert("Charge d'abord les fichiers de villes.");
