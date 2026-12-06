@@ -556,54 +556,6 @@ const sourceLink = x.source
         html += `<p>Aucun candidat trouvé dans le rayon choisi.</p>`;
       }
 
-      const nameMatches = findNameMatches({
-        name: source.sourceName,
-        lat: source.sourceLat,
-        lon: source.sourceLon
-      })
-        .filter(match =>
-          match.similarity >= 0.15 &&
-          !source.candidates.some(candidate =>
-            candidate.file === match.file &&
-            candidate.line === match.line
-          )
-        )
-        .slice(0, 5);
-
-      if (nameMatches.length) {
-        html += `
-          <h4>Autres lieux ressemblants par leur nom</h4>
-          <p>
-            Ces lieux sont hors du rayon GPS choisi.
-            Ils sont proposés uniquement pour examen :
-            aucune association n'est automatique.
-          </p>
-        `;
-
-        nameMatches.forEach(match => {
-          html += `
-            <div class="candidate-item">
-              <h4>${esc(match.name)}</h4>
-              <p><strong>Fichier :</strong> ${esc(match.file)}</p>
-              <p><strong>Ligne :</strong> ${match.line}</p>
-              <p><strong>Ressemblance :</strong>
-                ${(match.similarity * 100).toFixed(1)} %
-              </p>
-              <p><strong>Distance réelle :</strong>
-                ${match.distance.toFixed(1)} mètres
-              </p>
-              <p><strong>Coordonnées TransPrix :</strong>
-                ${match.lat}, ${match.lon}
-              </p>
-              <a href="https://www.google.com/maps?q=${match.lat},${match.lon}"
-                 target="_blank" rel="noopener noreferrer">
-                Voir le point TransPrix sur Google Maps
-              </a>
-            </div>
-          `;
-        });
-      }
-
       source.candidates.forEach((candidate, index) => {
         const candidateMap =
           `https://www.google.com/maps?q=${candidate.lat},${candidate.lon}`;
