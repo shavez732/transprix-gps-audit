@@ -215,8 +215,84 @@ const sourceLink = x.source
     `;
   }).join("");
 }
+  
+  function findGPSCandidates(tolerance) {
+    if (!Array.isArray(linksOut) || !Array.isArray(auditOut)) {
+      return [];
+    }
 
+    const results = [];
 
+    linksOut.forEach(source => {
+      if (
+        !source.ok ||
+        !Number.isFinite(Number(source.lat)) ||
+        !Number.isFinite(Number(source.lon))
+      ) return;
+
+      const sourceType = detectType(source.name);
+
+      if (sourceType === "inconnu") return;
+
+      const candidates = auditOut
+        .map(place => {
+          const placeType = detectType(place.name);
+
+          if (placeType === "inconnu" || placeType !== sourceType) {
+            return null;
+          }
+
+          const similarity = nameSimilarity(source.name, place.name);
+
+          if (similarity <= 0) return null;
+
+          const distance = distanceM(
+            {
+              lat: Number(source.lat),
+              lon: Number(source.lon)
+            },
+            {
+              lat: Number(place.lat),
+              lon: Number(place.lon)
+            }
+          );
+
+          if (distance > tolerance) return null;
+
+          return {
+            file: place.file,
+            line: place.line,
+            name: place.name,
+            lat: Number(place.lat),
+            lon: Number(place.lon),
+            type: placeType,
+            similarity,
+            distance,
+            sourceName: source.name,
+            sourceUrl: source.url,
+            sourceLat: Number(source.lat),
+            sourceLon: Number(source.lon)
+          };
+        })
+        .filter(Boolean)
+        .sort((a, b) =>
+          b.similarity - a.similarity ||
+          a.distance - b.distance
+        );
+
+      results.push({
+        sourceName: source.name,
+        sourceUrl: source.url,
+        sourceLat: Number(source.lat),
+        sourceLon: Number(source.lon),
+        type: sourceType,
+        candidates
+      });
+    });
+
+    return results;
+  }
+  
   function compareGPS() {
     if (!Array.isArray(auditOut) || !auditOut.length) {
       alert("Charge d'abord les fichiers de villes.");
