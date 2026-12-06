@@ -361,14 +361,12 @@ $('analyze').onclick = async () => {
     </tr>
   `).join('');
 
-  $('jsCode').textContent = linksOut
+    $('jsCode').textContent = linksOut
     .filter(x => x.ok)
     .map(x =>
-      `// Source cartographique : ${x.source}\n` +
-      `// Lien de vérification : ${x.url}\n` +
       `${JSON.stringify(x.name)}: { lat: ${x.lat}, lon: ${x.lon} },`
     )
-    .join('\n\n') || 'Aucune coordonnée exploitable.';
+    .join('\n') || 'Aucune coordonnée exploitable.';
 
   $('extractStatus').textContent =
     `${linksOut.filter(x => x.ok).length} lien(s) avec coordonnées extraites sur ${linksOut.length}. Attention : les positions restent à vérifier géographiquement.`;
