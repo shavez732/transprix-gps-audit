@@ -213,45 +213,77 @@ function parse(s) {
 }
 
 
+
 async function resolve(url, src) {
-  const response = await fetch(
-    'https://mapu.retiolus.net/unshortener?link=' + encodeURIComponent(url),
-    {
-      cache: 'no-store',
-      headers: {
-        'Accept': 'application/json',
-        'Cache-Control': 'no-cache'
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+
+  try {
+    const response = await fetch(
+      'https://mapu.retiolus.net/unshortener?link=' + encodeURIComponent(url),
+      {
+        cache: 'no-store',
+        signal: controller.signal,
+        headers: {
+          'Accept': 'application/json',
+          'Cache-Control': 'no-cache'
+        }
       }
+    );
+
+    if (!response.ok) {
+      throw new Error(
+        'Service de résolution : HTTP ' + response.status
+      );
     }
-  );
 
-  if (!response.ok) {
-    throw new Error('Service de résolution : HTTP ' + response.status);
+    let data;
+
+    try {
+      data = await response.json();
+    } catch (e) {
+      throw new Error('Réponse invalide du service de résolution');
+    }
+
+    if (!data || data.error) {
+      throw new Error(
+        data?.error || 'Le service n’a fourni aucun résultat exploitable'
+      );
+    }
+
+    const name = typeof data.name === 'string'
+      ? data.name.trim()
+      : '';
+
+    const coords = point(data.lat, data.long);
+
+    if (!name) {
+      throw new Error('Nom du lieu non fourni par la source');
+    }
+
+    if (!coords) {
+      throw new Error('Coordonnées GPS absentes ou invalides');
+    }
+
+    return {
+      name,
+      lat: coords.lat,
+      lon: coords.lon,
+      source: src
+    };
+
+  } catch (e) {
+    if (e.name === 'AbortError') {
+      throw new Error('Délai dépassé : le service a mis trop de temps à répondre');
+    }
+
+    throw e;
+
+  } finally {
+    clearTimeout(timer);
   }
-
-  const data = await response.json();
-
-  const name = typeof data.name === 'string'
-    ? data.name.trim()
-    : '';
-
-  const coords = point(data.lat, data.long);
-
-  if (!name) {
-    throw new Error('Nom du lieu non fourni par la source');
-  }
-
-  if (!coords) {
-    throw new Error('Coordonnées GPS absentes ou invalides');
-  }
-
-  return {
-    name,
-    lat: coords.lat,
-    lon: coords.lon,
-    source: src
-  };
 }
+
 
 function save(filename, content, type) {
   const blob = new Blob([content], {type});
