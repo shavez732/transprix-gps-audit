@@ -404,7 +404,10 @@ const record = {
   pointUrl:'https://www.google.com/maps?q=' +
     encodeURIComponent(lat+','+lon)
 };
+const savedGps = gpsMetadata[placeKey(record)] || {};
 
+record.geo = savedGps.geo || record.geo;
+record.source = savedGps.source ?? record.source;
 record.verified = verifiedPlaces.has(placeKey(record));
 auditOut.push(record);
 
