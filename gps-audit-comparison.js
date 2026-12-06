@@ -11,6 +11,55 @@
     .replace(/[^a-z0-9]+/g, " ")
     .trim()
     .replace(/\s+/g, " ");
+ 
+  // Détection prudente de la nature d'un lieu.
+  // Si aucun mot suffisamment explicite n'est trouvé,
+  // le type reste inconnu : aucune correspondance automatique.
+
+  function detectType(name) {
+    const n = " " + norm(name) + " ";
+
+    const rules = [
+      ["sante", /\b(hopital|hospital|clinique|clinic|pharmacie|pharmacy|dispensaire|centre medical|medical center|health center|laboratoire|laboratory)\b/],
+      ["enseignement", /\b(ecole|school|college|lycee|universite|university|institut|institute|faculte|faculty|academie|academy|campus)\b/],
+      ["hotellerie", /\b(hotel|hostel|auberge|guest house|residence hoteliere)\b/],
+      ["commerce", /\b(marche|market|supermarche|supermarket|boutique|shop|magasin|mall|centre commercial)\b/],
+      ["transport", /\b(aeroport|airport|gare|station|port|terminal|bus station|train station)\b/],
+      ["administration", /\b(mairie|city hall|prefecture|ministere|ministry|ambassade|embassy|commissariat|police|gendarmerie|tribunal|palais de justice)\b/],
+      ["culte", /\b(eglise|church|cathedrale|cathedral|mosquee|mosque|temple|paroisse|parish)\b/],
+      ["banque", /\b(banque|bank|microfinance|credit union)\b/],
+      ["sport", /\b(stade|stadium|gymnase|gymnasium|terrain de sport|sport complex|complexe sportif)\b/]
+    ];
+
+    const found = rules.filter(rule => rule[1].test(n));
+
+    return found.length === 1 ? found[0][0] : "inconnu";
+  }
+
+  // Mesure la ressemblance des noms sans exiger
+  // qu'ils soient strictement identiques.
+  function nameSimilarity(a, b) {
+    const stop = new Set([
+      "de", "du", "des", "la", "le", "les", "a", "au",
+      "aux", "et", "en", "the", "of", "and"
+    ]);
+
+    const words = value => new Set(
+      norm(value).split(" ").filter(w => w.length > 1 && !stop.has(w))
+    );
+
+    const A = words(a);
+    const B = words(b);
+
+    if (!A.size || !B.size) return 0;
+
+    let common = 0;
+    A.forEach(w => {
+      if (B.has(w)) common++;
+    });
+
+    return common / (A.size + B.size - common);
+  } 
 
   function distanceM(a, b) {
     const R = 6371000;
