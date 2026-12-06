@@ -308,101 +308,112 @@ function parse(s) {
 
 async function resolve(url, src) {
   const parsedUrl = new URL(url);
-  const params = parsedUrl.searchParams;
 
-  // 1. Extraction directe depuis les paramètres GPS
-  const coordinatePairs = [
-    ['mlat', 'mlon'],
-    ['lat', 'lon'],
-    ['latitude', 'longitude'],
-    ['ll', 'll'],
-    ['center', 'center'],
-    ['sll', 'sll']
-  ];
+  // 1. Résolution générale : nom et coordonnées issus
+  // d'une seule réponse du service.
+  let erreurPrincipale = '';
 
-  for (const [latKey, lonKey] of coordinatePairs) {
-    const value = params.get(latKey);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
 
-    if (latKey === lonKey && value) {
-      const match = value.match(
-        /^\s*(-?\d+(?:\.\d+)?)\s*[,;]\s*(-?\d+(?:\.\d+)?)/
+  try {
+    const api =
+      'https://mapu.retiolus.net/unshortener?link=' +
+      encodeURIComponent(url);
+
+    const response = await fetch(api, {
+      method: 'GET',
+      cache: 'no-store',
+      signal: controller.signal,
+      headers: {
+        Accept: 'application/json',
+        'Cache-Control': 'no-cache'
+      }
+    });
+
+    if (!response.ok) {
+      throw new Error('Service de résolution : HTTP ' + response.status);
+    }
+
+    const data = await response.json();
+
+    if (!data || data.error) {
+      throw new Error(
+        data?.error || 'Réponse de résolution inexploitable.'
       );
-
-      if (match) {
-        const coords = point(match[1], match[2]);
-        if (coords) {
-          return {
-            name: params.get('q') || src + ' - lieu extrait',
-            lat: coords.lat,
-            lon: coords.lon,
-            source: src
-          };
-        }
-      }
     }
 
-    if (value && params.get(lonKey)) {
-      const coords = point(value, params.get(lonKey));
+    const name = typeof data.name === 'string'
+      ? data.name.trim()
+      : '';
 
-      if (coords) {
-        return {
-          name: params.get('q') || src + ' - lieu extrait',
-          lat: coords.lat,
-          lon: coords.lon,
-          source: src
-        };
-      }
+    const latValue = data.lat;
+    const lonValue = data.long ?? data.lon;
+    const coords = point(latValue, lonValue);
+
+    if (!name || !coords) {
+      throw new Error(
+        'Le service n’a pas fourni simultanément un nom et des coordonnées valides.'
+      );
     }
+
+    return {
+      name,
+      lat: coords.lat,
+      lon: coords.lon,
+      source: src
+    };
+
+  } catch (error) {
+    erreurPrincipale = error.name === 'AbortError'
+      ? 'Délai de résolution dépassé (15 secondes).'
+      : error.message;
+
+  } finally {
+    clearTimeout(timer);
   }
 
-  // 2. Coordonnées présentes dans le chemin ou le fragment URL
-  const rawUrl = decodeURIComponent(url);
+  // 2. Secours : interrogation de l'objet réel OpenStreetMap.
+  // Cela couvre aussi les identifiants OSM utilisés par Mapcarta.
+  const osmMatch =
+    parsedUrl.pathname.match(/\/(node|way|relation)\/(\d+)(?:\/|$)/i) ||
+    parsedUrl.pathname.match(/\/([NWR])(\d+)(?:\/|$)/i);
 
-  const patterns = [
-    /@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/,
-    /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/,
-    /#map=\d+\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)/,
-    /(-?\d{1,2}\.\d+)\s*[,;]\s*(-?\d{1,3}\.\d+)/
-  ];
+  if (
+    osmMatch &&
+    (src === 'Mapcarta' || src === 'OpenStreetMap')
+  ) {
+    const first = osmMatch[1].toLowerCase();
+    const id = osmMatch[2];
 
-  for (const pattern of patterns) {
-    const match = rawUrl.match(pattern);
+    const type = {
+      n: 'node',
+      w: 'way',
+      r: 'relation'
+    }[first] || first;
 
-    if (match) {
-      const coords = point(match[1], match[2]);
+    const endpoint = type === 'node'
+      ? `node/${id}`
+      : `${type}/${id}/full`;
 
-      if (coords) {
-        return {
-          name: params.get('q') || src + ' - lieu extrait',
-          lat: coords.lat,
-          lon: coords.lon,
-          source: src
-        };
-      }
-    }
-  }
+    const fallbackController = new AbortController();
+    const fallbackTimer = setTimeout(
+      () => fallbackController.abort(),
+      12000
+    );
 
-  // 3. Résolution directe des identifiants Mapcarta / OpenStreetMap
-  if (src === 'Mapcarta') {
-    const match = parsedUrl.pathname.match(/\/([NWR])(\d+)/i);
-
-    if (match) {
-      const type = match[1].toUpperCase();
-      const osmId = match[2];
-
-      const endpoint = type === 'N'
-        ? `node/${osmId}`
-        : `${type === 'W' ? 'way' : 'relation'}/${osmId}/full`;
-
+    try {
       const response = await fetch(
         `https://api.openstreetmap.org/api/0.6/${endpoint}`,
-        { cache: 'no-store' }
+        {
+          cache: 'no-store',
+          signal: fallbackController.signal,
+          headers: { Accept: 'application/xml' }
+        }
       );
 
       if (!response.ok) {
-        throw new Error(
-          'Données OpenStreetMap indisponibles : HTTP ' + response.status
-        );
+        throw new Error('OpenStreetMap HTTP ' + response.status);
       }
 
       const xml = new DOMParser().parseFromString(
@@ -410,24 +421,32 @@ async function resolve(url, src) {
         'application/xml'
       );
 
-      const object = xml.querySelector(
-        type === 'N' ? 'node' : type === 'W' ? 'way' : 'relation'
-      );
+      if (xml.querySelector('parsererror')) {
+        throw new Error('Réponse XML OpenStreetMap invalide.');
+      }
+
+      const object = xml.querySelector(type);
 
       if (!object) {
-        throw new Error('Objet Mapcarta introuvable dans OpenStreetMap');
+        throw new Error('Objet cartographique introuvable.');
+      }
+
+      const name = object.querySelector('tag[k="name"]')
+        ?.getAttribute('v')?.trim();
+
+      if (!name) {
+        throw new Error('Nom réel absent des données cartographiques.');
       }
 
       let coords;
 
-      if (type === 'N') {
+      if (type === 'node') {
         coords = point(
           object.getAttribute('lat'),
           object.getAttribute('lon')
         );
       } else {
-        const nodes = [...xml.querySelectorAll('node[lat][lon]')];
-        const positions = nodes
+        const positions = [...xml.querySelectorAll('node[lat][lon]')]
           .map(node => point(
             node.getAttribute('lat'),
             node.getAttribute('lon')
@@ -436,31 +455,43 @@ async function resolve(url, src) {
 
         if (positions.length) {
           coords = point(
-            positions.reduce((sum, p) => sum + p.lat, 0) / positions.length,
-            positions.reduce((sum, p) => sum + p.lon, 0) / positions.length
+            positions.reduce((sum, p) => sum + p.lat, 0) /
+              positions.length,
+            positions.reduce((sum, p) => sum + p.lon, 0) /
+              positions.length
           );
         }
       }
 
       if (!coords) {
-        throw new Error('Coordonnées Mapcarta absentes ou invalides');
+        throw new Error('Coordonnées de l’objet indisponibles.');
       }
-
-      const name = object.querySelector('tag[k="name"]')
-        ?.getAttribute('v') || `Mapcarta ${type}${osmId}`;
 
       return {
         name,
         lat: coords.lat,
         lon: coords.lon,
-        source: 'Mapcarta'
+        source: src === 'Mapcarta'
+          ? 'Mapcarta / OpenStreetMap'
+          : 'OpenStreetMap'
       };
+
+    } catch (error) {
+      throw new Error(
+        'Résolution principale échouée : ' + erreurPrincipale +
+        ' | Secours OpenStreetMap : ' + error.message
+      );
+
+    } finally {
+      clearTimeout(fallbackTimer);
     }
   }
 
-  // 4. Aucun résolveur externe automatique
+  // 3. Pas de coordonnées inventées ou extraites de l'URL.
   throw new Error(
-    'Aucune coordonnée directe trouvée. Ce format de lien nécessite une prise en charge spécifique.'
+    'Impossible de résoudre cette source. ' +
+    erreurPrincipale +
+    ' Aucun résultat n’a été validé.'
   );
 }
 
