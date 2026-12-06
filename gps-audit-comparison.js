@@ -103,9 +103,16 @@
         avec les liens GPS extraits.
       </p>
 
-    <label>Rayon maximal de recherche des candidats (mètres)</label>
-<input id="gpsTolerance" type="number"
-  min="50" max="5000" value="500">
+          <label>Rayon maximal de recherche des candidats</label>
+      <select id="gpsTolerance">
+        <option value="500" selected>500 mètres</option>
+        <option value="1000">1 kilomètre</option>
+        <option value="1500">1,5 kilomètre</option>
+        <option value="2000">2 kilomètres</option>
+        <option value="2000">2,5kilomètres</option>
+        <option value="3000">3 kilomètres</option>
+        <option value="5000">5 kilomètres</option>
+      </select>
 
       <div class="actions">
         <button class="primary" id="gpsCompare">
