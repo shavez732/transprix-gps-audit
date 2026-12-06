@@ -109,7 +109,7 @@
         <option value="1000">1 kilomètre</option>
         <option value="1500">1,5 kilomètre</option>
         <option value="2000">2 kilomètres</option>
-        <option value="2000">2,5kilomètres</option>
+        <option value="2500">2,5 kilomètres</option>
         <option value="3000">3 kilomètres</option>
         <option value="5000">5 kilomètres</option>
       </select>
