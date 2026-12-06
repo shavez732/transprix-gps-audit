@@ -104,48 +104,45 @@ function parse(s) {
   return n ? {name:'', url:n[0].replace(/[),;]+$/, '')} : null;
 }
 
+
 async function resolve(url, src) {
-  const u = new URL(url);
-  let p = null, m;
-
-  if (src === 'OpenStreetMap') {
-    p = point(u.searchParams.get('mlat'), u.searchParams.get('mlon'));
-    if (!p && (m = url.match(/#map=\d+\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)/)))
-      p = point(m[1], m[2]);
-  }
-
-  if (src === 'Google Maps') {
-    m = url.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/);
-    if (m) p = point(m[1], m[2]);
-
-    if (!p) {
-      const q = u.searchParams.get('query') || u.searchParams.get('q');
-      m = q && q.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
-      if (m) p = point(m[1], m[2]);
+  const response = await fetch(
+    'https://mapu.retiolus.net/unshortener?link=' + encodeURIComponent(url),
+    {
+      cache: 'no-store',
+      headers: {
+        'Accept': 'application/json',
+        'Cache-Control': 'no-cache'
+      }
     }
+  );
 
-    if (!p) {
-      m = url.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
-      if (m) p = point(m[1], m[2]);
-    }
+  if (!response.ok) {
+    throw new Error('Service de résolution : HTTP ' + response.status);
   }
 
-  if (src === 'Waze') {
-    m = url.match(/[?&]ll=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
-    if (m) p = point(m[1], m[2]);
+  const data = await response.json();
+
+  const name = typeof data.name === 'string'
+    ? data.name.trim()
+    : '';
+
+  const coords = point(data.lat, data.long);
+
+  if (!name) {
+    throw new Error('Nom du lieu non fourni par la source');
   }
 
-  if (src === 'Apple Plans') {
-    const ll = u.searchParams.get('ll')?.split(',');
-    if (ll?.length === 2) p = point(ll[0], ll[1]);
+  if (!coords) {
+    throw new Error('Coordonnées GPS absentes ou invalides');
   }
 
-  if (src === 'Mapy.com') {
-    m = url.match(/(?:x=)(-?\d+(?:\.\d+)?)(?:&y=)(-?\d+(?:\.\d+)?)/);
-    if (m) p = point(m[2], m[1]);
-  }
-
-  return p;
+  return {
+    name,
+    lat: coords.lat,
+    lon: coords.lon,
+    source: src
+  };
 }
 
 function save(filename, content, type) {
