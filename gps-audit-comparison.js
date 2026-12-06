@@ -535,8 +535,6 @@ const sourceLink = x.source
       }
 
       source.candidates.forEach((candidate, index) => {
-
-      source.candidates.forEach((candidate, index) => {
         const candidateMap =
           `https://www.google.com/maps?q=${candidate.lat},${candidate.lon}`;
 
