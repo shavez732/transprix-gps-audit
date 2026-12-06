@@ -3,7 +3,24 @@
   "use strict";
 
   const $ = id => document.getElementById(id);
+const NEW_PLACES_KEY = "transprixGpsNewPlaces";
 
+function loadNewPlaces() {
+  try {
+    return JSON.parse(
+      localStorage.getItem(NEW_PLACES_KEY) || "[]"
+    );
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveNewPlaces(places) {
+  localStorage.setItem(
+    NEW_PLACES_KEY,
+    JSON.stringify(places)
+  );
+}
   const norm = s => String(s || "")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
