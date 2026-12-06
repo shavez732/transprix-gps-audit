@@ -23,10 +23,26 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;p
 <nav><button class="tab active" data-page="extract">Extraction en masse</button><button class="tab" data-page="audit">Audit GitHub</button><button class="tab" data-page="report">Rapports</button></nav>
 <section id="extract" class="panel">
 <h2>Extraction de plusieurs liens GPS</h2>
-<p class="hint">Un lien par ligne. Formats acceptés : lien seul, « 1. lien » ou « Nom du lieu : lien ». Aucune recherche par nom n'est utilisée pour fabriquer des coordonnées. Les résultats Nominatim sont refusés.</p>
+<p class="hint">
+Collez un lien par ligne : Google Maps, liens courts Google Maps, OpenStreetMap, Apple Plans, Waze, Yandex, 2GIS, Mapy.com, Mapcarta et autres sources reconnues. GPS Audit récupère le nom du lieu et ses coordonnées GPS. Un lien reconnu ne signifie pas encore que le lieu est géographiquement validé.
+</p>
 <textarea id="links" placeholder="1. https://maps.app.goo.gl/…&#10;2. https://www.openstreetmap.org/?mlat=…&amp;mlon=…&#10;3. https://mapcarta.com/…"></textarea>
 <div class="actions"><button class="primary" id="analyze">Analyser les liens</button><button id="clear">Effacer</button></div><p id="extractStatus" class="hint"></p>
-<div class="scroll"><table><thead><tr><th>#</th><th>Lieu / source</th><th>Latitude</th><th>Longitude</th><th>Statut</th></tr></thead><tbody id="extractResults"></tbody></table></div>
+<div class="scroll">
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Lieu / source</th>
+<th>Latitude</th>
+<th>Longitude</th>
+<th>Statut</th>
+<th>Lien de preuve</th>
+</tr>
+</thead>
+<tbody id="extractResults"></tbody>
+</table>
+</div>
 <h3>Code JavaScript</h3><div class="code" id="jsCode">Aucun résultat pour le moment.</div><div class="actions"><button id="copy">Copier le code</button><button id="downloadJs">Télécharger .js</button></div>
 </section>
 <section id="audit" class="panel hidden">
