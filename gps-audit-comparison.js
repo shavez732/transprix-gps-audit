@@ -512,7 +512,7 @@ const sourceLink = x.source
 
     let html = "";
 
-    results.forEach(source => {
+    results.forEach((source, sourceIndex) => {
       const sourceMap =
         `https://www.google.com/maps?q=${source.sourceLat},${source.sourceLon}`;
 
@@ -628,6 +628,15 @@ const sourceLink = x.source
                rel="noopener noreferrer">
               Voir le point TransPrix sur Google Maps
             </a>
+            <button
+  type="button"
+  class="gps-validate-match"
+  data-source-index="${sourceIndex}"
+  data-candidate-index="${index}"
+  style="display:block;width:100%;margin-top:16px;padding:13px;border:0;border-radius:8px;background:#167a52;color:white;font-weight:bold;cursor:pointer;"
+>
+  Valider et enregistrer la source
+</button>
           </div>
         `;
       });
