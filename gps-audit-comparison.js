@@ -54,9 +54,9 @@
         avec les liens GPS extraits.
       </p>
 
-      <label>Écart maximal concordant (mètres)</label>
-      <input id="gpsTolerance" type="number"
-        min="0" max="5000" value="30">
+    <label>Rayon maximal de recherche des candidats (mètres)</label>
+<input id="gpsTolerance" type="number"
+  min="50" max="5000" value="500">
 
       <div class="actions">
         <button class="primary" id="gpsCompare">
