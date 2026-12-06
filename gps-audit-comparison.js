@@ -41,7 +41,41 @@ function saveNewPlaces(places) {
     alert("Ce point GPS existe déjà dans la liste des nouveaux lieux.");
     return;
   }
+  const existingMatches = Array.isArray(auditOut)
+    ? auditOut
+        .map(place => ({
+          ...place,
+          distance: distanceM(
+            {
+              lat: Number(source.sourceLat),
+              lon: Number(source.sourceLon)
+            },
+            {
+              lat: Number(place.lat),
+              lon: Number(place.lon)
+            }
+          )
+        }))
+        .filter(place =>
+          Number.isFinite(place.distance) &&
+          place.distance <= 20
+        )
+        .sort((a, b) => a.distance - b.distance)
+    : [];
 
+  if (existingMatches.length) {
+    const details = existingMatches.map(place =>
+      `${place.name} — ${place.file}, ligne ${place.line} — ${place.distance.toFixed(1)} m`
+    ).join("\n");
+
+    const proceed = confirm(
+      "ATTENTION : un ou plusieurs lieux TransPrix sont déjà très proches :\n\n" +
+      details +
+      "\n\nAprès vérification, confirmes-tu qu'il s'agit bien d'un nouveau lieu distinct ?"
+    );
+
+    if (!proceed) return;
+  }
   places.push({
     name: source.sourceName,
     city: city.trim(),
