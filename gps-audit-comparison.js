@@ -144,6 +144,17 @@
       <pre class="code" id="gpsCorrections">
 Aucune comparaison effectuée.
       </pre>
+            <h4>Candidats possibles dans les lieux TransPrix</h4>
+
+      <p>
+        Les propositions seront classées selon la nature du lieu,
+        la ressemblance du nom et la distance GPS.
+        Aucune association ne sera enregistrée sans confirmation.
+      </p>
+
+      <div id="gpsCandidates">
+        Lance une comparaison pour afficher les candidats.
+      </div>
     `;
 
     $("auditResults").closest(".scroll")
