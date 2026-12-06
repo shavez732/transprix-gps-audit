@@ -21,6 +21,34 @@ function saveNewPlaces(places) {
     JSON.stringify(places)
   );
 }
+  function renderNewPlaces() {
+  const container = $("gpsNewPlaces");
+  if (!container) return;
+
+  const places = loadNewPlaces();
+
+  if (!places.length) {
+    container.innerHTML =
+      "Aucun nouveau lieu enregistré pour le moment.";
+    return;
+  }
+
+  container.innerHTML = places.map((place, index) => `
+    <div class="candidate-item">
+      <h4>${esc(place.name || "Nom à confirmer")}</h4>
+      <p><strong>Ville :</strong> ${esc(place.city || "À confirmer")}</p>
+      <p><strong>Type :</strong> ${esc(place.type || "À confirmer")}</p>
+      <p><strong>Latitude :</strong> ${esc(place.lat ?? "—")}</p>
+      <p><strong>Longitude :</strong> ${esc(place.lon ?? "—")}</p>
+      <p><strong>État :</strong> ${esc(place.status || "À vérifier")}</p>
+      <p>
+        ${place.sourceUrl
+          ? `<a href="${esc(place.sourceUrl)}" target="_blank" rel="noopener noreferrer">Ouvrir la source GPS</a>`
+          : "Aucune source GPS"}
+      </p>
+    </div>
+  `).join("");
+}
   const norm = s => String(s || "")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
