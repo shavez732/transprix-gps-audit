@@ -223,6 +223,7 @@ const sourceLink = x.source
   }).join("");
 }
   
+  
   function findGPSCandidates(tolerance) {
     if (!Array.isArray(linksOut) || !Array.isArray(auditOut)) {
       return [];
@@ -239,17 +240,29 @@ const sourceLink = x.source
 
       const sourceType = detectType(source.name);
 
-      if (sourceType === "inconnu") return;
-
       const candidates = auditOut
         .map(place => {
+          const placeLat = Number(place.lat);
+          const placeLon = Number(place.lon);
+
+          if (
+            !Number.isFinite(placeLat) ||
+            !Number.isFinite(placeLon)
+          ) return null;
+
           const placeType = detectType(place.name);
 
-          if (placeType === "inconnu" || placeType !== sourceType) {
-            return null;
-          }
+          // Écarter seulement les types connus et incompatibles.
+          if (
+            sourceType !== "inconnu" &&
+            placeType !== "inconnu" &&
+            sourceType !== placeType
+          ) return null;
 
-          const similarity = nameSimilarity(source.name, place.name);
+          const similarity = nameSimilarity(
+            source.name,
+            place.name
+          );
 
           if (similarity <= 0) return null;
 
@@ -259,8 +272,8 @@ const sourceLink = x.source
               lon: Number(source.lon)
             },
             {
-              lat: Number(place.lat),
-              lon: Number(place.lon)
+              lat: placeLat,
+              lon: placeLon
             }
           );
 
@@ -270,9 +283,13 @@ const sourceLink = x.source
             file: place.file,
             line: place.line,
             name: place.name,
-            lat: Number(place.lat),
-            lon: Number(place.lon),
+            lat: placeLat,
+            lon: placeLon,
             type: placeType,
+            typeStatus:
+              sourceType === "inconnu" || placeType === "inconnu"
+                ? "Type à confirmer"
+                : "Types compatibles",
             similarity,
             distance,
             sourceName: source.name,
@@ -293,12 +310,17 @@ const sourceLink = x.source
         sourceLat: Number(source.lat),
         sourceLon: Number(source.lon),
         type: sourceType,
+        typeStatus:
+          sourceType === "inconnu"
+            ? "Type à confirmer"
+            : "Type détecté",
         candidates
       });
     });
 
     return results;
   }
+
   
   function renderCandidates(results) {
     const container = $("gpsCandidates");
