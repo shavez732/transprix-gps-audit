@@ -105,7 +105,58 @@ function saveNewPlaces(places) {
 
     return common / (A.size + B.size - common);
   } 
+  // Recherche aussi les lieux portant un nom ressemblant,
+  // même lorsque leur position dépasse le rayon GPS choisi.
+  function findNameMatches(source) {
+    if (!Array.isArray(auditOut)) return [];
 
+    const sourceType = detectType(source.name);
+
+    return auditOut
+      .map(place => {
+        const similarity = nameSimilarity(
+          source.name,
+          place.name
+        );
+
+        if (similarity <= 0) return null;
+
+        const placeType = detectType(place.name);
+
+        if (
+          sourceType !== "inconnu" &&
+          placeType !== "inconnu" &&
+          sourceType !== placeType
+        ) return null;
+
+        const distance = distanceM(
+          {
+            lat: Number(source.lat),
+            lon: Number(source.lon)
+          },
+          {
+            lat: Number(place.lat),
+            lon: Number(place.lon)
+          }
+        );
+
+        return {
+          file: place.file,
+          line: place.line,
+          name: place.name,
+          lat: Number(place.lat),
+          lon: Number(place.lon),
+          type: placeType,
+          similarity,
+          distance
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) =>
+        b.similarity - a.similarity ||
+        a.distance - b.distance
+      );
+  }
   function distanceM(a, b) {
     const R = 6371000;
     const rad = x => x * Math.PI / 180;
