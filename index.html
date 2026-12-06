@@ -330,11 +330,27 @@ $('load').onclick = async () => {
     if (!r.ok) throw Error('GitHub API : ' + r.status);
 
     const tree = await r.json();
-    const files = tree.tree.filter(x =>
-      x.type === 'blob' && /\.js$/i.test(x.path) && !x.path.includes('/')
-    );
+const selectedCity = $('cityFilter').value;
 
-    $('filesN').textContent = files.length;
+const files = tree.tree.filter(x => {
+  if (x.type !== 'blob' || !/\.js$/i.test(x.path) || x.path.includes('/')) {
+    return false;
+  }
+
+  const cityKey = x.path.replace(/\.js$/i, '').toLowerCase();
+
+  if (!Object.prototype.hasOwnProperty.call(cities, cityKey)) {
+    return false;
+  }
+
+  return !selectedCity || cityKey === selectedCity;
+});
+
+$('filesN').textContent = files.length;
+
+if (files.length === 0) {
+  throw new Error('Aucun fichier trouvé pour cette sélection.');
+}
 
     for (const f of files) {
       const q = await fetch(
