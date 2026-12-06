@@ -620,6 +620,19 @@ const sourceLink = x.source
     });
 
     container.innerHTML = html;
+
+container.querySelectorAll("section.panel").forEach((section, index) => {
+  const button = document.createElement("button");
+
+  button.type = "button";
+  button.textContent = "Examiner comme nouveau lieu";
+
+  button.addEventListener("click", () => {
+    saveAsNewPlace(results[index]);
+  });
+
+  section.appendChild(button);
+});
   }
 
   
