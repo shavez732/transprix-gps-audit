@@ -427,25 +427,50 @@ auditOut.push(record);
     updateVerifiedCount();
 
     
-$('auditResults').innerHTML = auditOut.map((x, i) => `
-  <tr>
-    <td>${esc(x.file)}<br><small>Ligne ${x.line}</small></td>
-    <td>${esc(x.name)}</td>
-    <td>${x.lat}</td>
-    <td>${x.lon}</td>
-    <td><span class="badge ${x.valid?'ok':'bad'}">${x.valid?'Coordonnées valides':'Coordonnées invalides'}</span></td>
-    <td>
-      <span class="badge geo-status ${x.verified?'ok':'warn'}">
-        ${x.verified?'Lieu vérifié':'À vérifier géographiquement'}
-      </span><br>
-      <button type="button" data-verify="${i}">
-        ${x.verified?'Retirer la validation':'Confirmer la vérification'}
-      </button><br>
-      <a href="${esc(x.searchUrl)}" target="_blank" rel="noopener noreferrer">Rechercher sur Google Maps</a><br>
-      <a href="${esc(x.pointUrl)}" target="_blank" rel="noopener noreferrer">Voir le point enregistré</a>
-    </td>
-  </tr>
-`).join('');
+
+const gpsStatuses = [
+  'À vérifier',
+  'Concordant',
+  'Écart détecté',
+  'Ambigu',
+  'Source à confirmer'
+];
+
+$('auditResults').innerHTML = auditOut.map((x, i) => {
+  const sourceLink = /^https?:\/\//i.test(x.source || '')
+    ? `<a class="gps-source-link" href="${esc(x.source)}" target="_blank" rel="noopener noreferrer">Ouvrir la source GPS</a>`
+    : '';
+
+  return `
+    <tr>
+      <td>${esc(x.file)}</td>
+      <td>${x.line}</td>
+      <td>
+        <strong>${esc(x.name)}</strong><br>
+        <span class="badge ${x.valid?'ok':'bad'}">${x.valid?'Coordonnées valides':'Coordonnées invalides'}</span><br>
+        <span class="badge geo-status ${x.verified?'ok':'warn'}">${x.verified?'Lieu vérifié':'À vérifier géographiquement'}</span><br>
+        <button type="button" data-verify="${i}">
+          ${x.verified?'Retirer la validation':'Confirmer la vérification'}
+        </button>
+      </td>
+      <td>${x.lat}</td>
+      <td>${x.lon}</td>
+      <td>${x.distance == null ? '—' : Number(x.distance).toFixed(1) + ' m'}</td>
+      <td>
+        <select data-gps-status="${i}">
+          ${gpsStatuses.map(status => `<option value="${esc(status)}" ${(x.geo || 'À vérifier') === status ? 'selected' : ''}>${esc(status)}</option>`).join('')}
+        </select>
+      </td>
+      <td>
+        <input type="text" data-gps-source="${i}" value="${esc(x.source || '')}" placeholder="Coller le lien de la source GPS">
+        <div class="gps-source-preview">${sourceLink}</div>
+        <a href="${esc(x.searchUrl)}" target="_blank" rel="noopener noreferrer">Recherche Google Maps</a><br>
+        <a href="${esc(x.pointUrl)}" target="_blank" rel="noopener noreferrer">Point enregistré</a>
+      </td>
+    </tr>
+  `;
+}).join('');
+
 
 $('auditResults').onclick = e => {
   const btn = e.target.closest('[data-verify]');
