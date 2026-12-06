@@ -392,7 +392,11 @@ async function resolve(url, src) {
   // via une URL Google Maps, sans extraire de coordonnées de l'URL.
   if (src === 'Waze') {
     const wazeTarget = parsedUrl.searchParams.get('to') || '';
-    const placeMatch = wazeTarget.match(/^place\.([A-Za-z0-9_-]+)$/);
+const wazePlace = parsedUrl.searchParams.get('place') || '';
+
+const placeMatch =
+  wazeTarget.match(/^place\.([A-Za-z0-9_-]+)$/) ||
+  wazePlace.match(/^([A-Za-z0-9_-]+)$/);
 
     if (placeMatch) {
       const placeId = placeMatch[1];
