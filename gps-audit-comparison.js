@@ -160,8 +160,20 @@ Aucune comparaison effectuée.
       </p>
 
       <div id="gpsCandidates">
-        Lance une comparaison pour afficher les candidats.
-      </div>
+  Lance une comparaison pour afficher les candidats.
+</div>
+
+<h4>Nouveaux lieux à intégrer dans TransPrix</h4>
+
+<p>
+  Les lieux sans candidat TransPrix pourront être examinés ici,
+  puis conservés séparément après confirmation.
+  Aucun lieu ne sera ajouté automatiquement.
+</p>
+
+<div id="gpsNewPlaces">
+  Aucun nouveau lieu enregistré pour le moment.
+</div>
     `;
 
     $("auditResults").closest(".scroll")
