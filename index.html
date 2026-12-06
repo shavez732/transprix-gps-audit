@@ -336,17 +336,22 @@ $('load').onclick = async () => {
         const lon = Number(m[3]);
         const line = txt.slice(0, m.index).split('\n').length;
 
-        auditOut.push({
-          file:f.path, line, name, lat, lon,
-          valid:!!point(lat,lon),
-          geo:'À vérifier',
-          distance:null,
-          source:null,
-          searchUrl:'https://www.google.com/maps/search/?api=1&query=' +
-            encodeURIComponent(name+', '+city+', Cameroon'),
-          pointUrl:'https://www.google.com/maps?q=' +
-            encodeURIComponent(lat+','+lon)
-        });
+        
+const record = {
+  file:f.path, line, name, lat, lon,
+  valid:!!point(lat,lon),
+  geo:'À vérifier',
+  distance:null,
+  source:null,
+  searchUrl:'https://www.google.com/maps/search/?api=1&query=' +
+    encodeURIComponent(name+', '+city+', Cameroon'),
+  pointUrl:'https://www.google.com/maps?q=' +
+    encodeURIComponent(lat+','+lon)
+};
+
+record.verified = verifiedPlaces.has(placeKey(record));
+auditOut.push(record);
+
       }
     }
 
@@ -360,21 +365,59 @@ $('load').onclick = async () => {
     $('placesN').textContent = auditOut.length;
     $('invalidN').textContent = auditOut.filter(x => !x.valid).length;
     $('dupN').textContent = dups;
+    updateVerifiedCount();
 
-    $('auditResults').innerHTML = auditOut.map(x => `
-      <tr>
-        <td>${esc(x.file)}<br><small>Ligne ${x.line}</small></td>
-        <td>${esc(x.name)}</td>
-        <td>${x.lat}</td>
-        <td>${x.lon}</td>
-        <td><span class="badge ${x.valid?'ok':'bad'}">${x.valid?'Coordonnées valides':'Coordonnées invalides'}</span></td>
-        <td>
-          <span class="badge warn">À vérifier géographiquement</span><br>
-          <a href="${esc(x.searchUrl)}" target="_blank" rel="noopener noreferrer">Rechercher sur Google Maps</a><br>
-          <a href="${esc(x.pointUrl)}" target="_blank" rel="noopener noreferrer">Voir le point enregistré</a>
-        </td>
-      </tr>
-    `).join('');
+    
+$('auditResults').innerHTML = auditOut.map((x, i) => `
+  <tr>
+    <td>${esc(x.file)}<br><small>Ligne ${x.line}</small></td>
+    <td>${esc(x.name)}</td>
+    <td>${x.lat}</td>
+    <td>${x.lon}</td>
+    <td><span class="badge ${x.valid?'ok':'bad'}">${x.valid?'Coordonnées valides':'Coordonnées invalides'}</span></td>
+    <td>
+      <span class="badge geo-status ${x.verified?'ok':'warn'}">
+        ${x.verified?'Lieu vérifié':'À vérifier géographiquement'}
+      </span><br>
+      <button type="button" data-verify="${i}">
+        ${x.verified?'Retirer la validation':'Confirmer la vérification'}
+      </button><br>
+      <a href="${esc(x.searchUrl)}" target="_blank" rel="noopener noreferrer">Rechercher sur Google Maps</a><br>
+      <a href="${esc(x.pointUrl)}" target="_blank" rel="noopener noreferrer">Voir le point enregistré</a>
+    </td>
+  </tr>
+`).join('');
+
+$('auditResults').onclick = e => {
+  const btn = e.target.closest('[data-verify]');
+  if (!btn) return;
+
+  const x = auditOut[Number(btn.dataset.verify)];
+  if (!x) return;
+
+  if (!confirm(x.verified
+    ? 'Retirer la validation de ce lieu ?'
+    : 'Confirmer que ce lieu a été vérifié ?')) return;
+
+  if (x.verified) {
+    verifiedPlaces.delete(placeKey(x));
+  } else {
+    verifiedPlaces.add(placeKey(x));
+  }
+
+  x.verified = !x.verified;
+  saveVerifiedPlaces();
+  updateVerifiedCount();
+
+  const badge = btn.parentElement.querySelector('.geo-status');
+  badge.className = `badge geo-status ${x.verified?'ok':'warn'}`;
+  badge.textContent = x.verified ? 'Lieu vérifié' : 'À vérifier géographiquement';
+
+  btn.textContent = x.verified
+    ? 'Retirer la validation'
+    : 'Confirmer la vérification';
+};
+
 
     $('auditStatus').textContent =
       `Audit terminé : ${auditOut.length} lieux analysés dans ${files.length} fichiers.`;
