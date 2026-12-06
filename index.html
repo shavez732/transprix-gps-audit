@@ -471,6 +471,46 @@ $('auditResults').innerHTML = auditOut.map((x, i) => {
   `;
 }).join('');
 
+$('auditResults').addEventListener('change', e => {
+  const statusIndex = e.target.dataset.gpsStatus;
+  const sourceIndex = e.target.dataset.gpsSource;
+
+  if (statusIndex === undefined && sourceIndex === undefined) return;
+
+  const index = Number(statusIndex ?? sourceIndex);
+  const record = auditOut[index];
+
+  if (!record) return;
+
+  if (statusIndex !== undefined) {
+    record.geo = e.target.value;
+  }
+
+  if (sourceIndex !== undefined) {
+    record.source = e.target.value.trim();
+  }
+
+  const key = placeKey(record);
+
+  gpsMetadata[key] = {
+    ...(gpsMetadata[key] || {}),
+    geo: record.geo || 'À vérifier',
+    source: record.source || ''
+  };
+
+  saveGpsMetadata();
+
+  if (sourceIndex !== undefined) {
+    const preview = e.target.parentElement.querySelector('.gps-source-preview');
+
+    preview.innerHTML = /^https?:\/\//i.test(record.source)
+      ? `<a href="${esc(record.source)}" target="_blank" rel="noopener noreferrer">Ouvrir la source GPS</a>`
+      : '';
+  }
+
+  $('auditStatus').textContent =
+    'Statut GPS et source enregistrés sur cet appareil.';
+});
 
 $('auditResults').onclick = e => {
   const btn = e.target.closest('[data-verify]');
