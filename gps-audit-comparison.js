@@ -674,6 +674,7 @@ container.querySelectorAll("[data-validate-match], .gps-validate-match").forEach
       button.disabled = true;
     }
   });
+  });
   }
 
   
