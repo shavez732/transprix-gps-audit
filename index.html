@@ -153,20 +153,56 @@ function point(a, b) {
     ? {lat, lon} : null;
 }
 
+
 function source(host) {
   host = host.toLowerCase().replace(/^www\./, '');
-  if (host.includes('google.') || host === 'maps.app.goo.gl' || host === 'goo.gl') return 'Google Maps';
-  if (host.includes('openstreetmap.org') || host === 'osm.org') return 'OpenStreetMap';
-  if (host === 'maps.apple.com') return 'Apple Plans';
-  if (host.includes('waze.com')) return 'Waze';
+
+  if (
+    host === 'google.com' ||
+    host.endsWith('.google.com') ||
+    host === 'maps.app.goo.gl' ||
+    host === 'goo.gl' ||
+    host === 'g.co' ||
+    host === 'g.page' ||
+    host === 'share.google'
+  ) return 'Google Maps';
+
+  if (
+    host === 'openstreetmap.org' ||
+    host.endsWith('.openstreetmap.org') ||
+    host === 'osm.org'
+  ) return 'OpenStreetMap';
+
+  if (
+    host === 'maps.apple.com' ||
+    host === 'maps.apple' ||
+    host === 'apple.co'
+  ) return 'Apple Plans';
+
+  if (host === 'waze.com' || host.endsWith('.waze.com')) return 'Waze';
+
+  if (
+    host.includes('yandex.') ||
+    host === 'ya.cc' ||
+    host === 'clck.ru'
+  ) return 'Yandex Maps';
+
+  if (
+    host === '2gis.com' ||
+    host.endsWith('.2gis.com') ||
+    host.includes('urbi.')
+  ) return '2GIS / Urbi';
+
+  if (host === 'mapy.com' || host.endsWith('.mapy.com')) return 'Mapy.com';
   if (host.includes('mapcarta.com')) return 'Mapcarta';
-  if (host.includes('mapy.com')) return 'Mapy.com';
-  if (host.includes('2gis.')) return '2GIS';
-  if (host.includes('yandex.')) return 'Yandex';
   if (host.includes('bing.com')) return 'Bing Maps';
   if (host.includes('mapquest.com')) return 'MapQuest';
-  return 'Autre carte';
+  if (host.includes('wikidata.org')) return 'Wikidata';
+  if (host.includes('wikipedia.org')) return 'Wikipédia';
+
+  return 'Autre service cartographique';
 }
+
 
 function parse(s) {
   s = s.trim().replace(/^\d+[.)-]\s*/, '');
