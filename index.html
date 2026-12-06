@@ -15,6 +15,25 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;p
 .scroll{overflow:auto}.code{white-space:pre-wrap;background:#102033;color:#e5efff;padding:12px;border-radius:8px;overflow-wrap:anywhere}
 .badge{padding:4px 8px;border-radius:20px;background:#eef2f6}.ok{background:#e0f4e7;color:#176535}.bad{background:#fde8e7;color:#a32b24}.warn{background:#fff1d5;color:#825400}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:15px 0}.stat{background:#f1f5f9;padding:13px;border-radius:9px}.stat b{display:block;font-size:23px}.small{font-size:12px;color:#66788d}
+ .page-nav{
+  position:fixed;
+  right:14px;
+  bottom:20px;
+  z-index:9999;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+.page-nav button{
+  width:46px;
+  height:46px;
+  padding:0;
+  border-radius:50%;
+  background:#1769aa;
+  color:white;
+  font-size:23px;
+  box-shadow:0 3px 12px rgba(0,0,0,.25);
+}
 @media(max-width:650px){.stats{grid-template-columns:repeat(2,1fr)}}
 </style></head>
 <body>
