@@ -21,6 +21,42 @@ function saveNewPlaces(places) {
     JSON.stringify(places)
   );
 }
+  function saveAsNewPlace(source) {
+  const city = prompt("Dans quelle ville se trouve ce lieu ?");
+  if (!city || !city.trim()) return;
+
+  const type = prompt(
+    "Quel est le type de ce lieu ?",
+    source.type === "inconnu" ? "" : source.type
+  );
+
+  const places = loadNewPlaces();
+
+  const duplicate = places.some(place =>
+    Number(place.lat) === Number(source.sourceLat) &&
+    Number(place.lon) === Number(source.sourceLon)
+  );
+
+  if (duplicate) {
+    alert("Ce point GPS existe déjà dans la liste des nouveaux lieux.");
+    return;
+  }
+
+  places.push({
+    name: source.sourceName,
+    city: city.trim(),
+    type: type && type.trim() ? type.trim() : "À confirmer",
+    lat: Number(source.sourceLat),
+    lon: Number(source.sourceLon),
+    sourceUrl: source.sourceUrl || "",
+    status: "À vérifier"
+  });
+
+  saveNewPlaces(places);
+  renderNewPlaces();
+
+  alert("Nouveau lieu enregistré dans la liste séparée.");
+}
   function renderNewPlaces() {
   const container = $("gpsNewPlaces");
   if (!container) return;
