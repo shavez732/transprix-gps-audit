@@ -645,18 +645,35 @@ const sourceLink = x.source
 
     container.innerHTML = html;
 
-container.querySelectorAll("section.panel").forEach((section, index) => {
-  const button = document.createElement("button");
-
-  button.type = "button";
-  button.textContent = "Examiner comme nouveau lieu";
-
+container.querySelectorAll("[data-validate-match], .gps-validate-match").forEach(button => {
   button.addEventListener("click", () => {
-    saveAsNewPlace(results[index]);
-  });
+    const sourceIndex = Number(button.dataset.sourceIndex);
+    const candidateIndex = Number(button.dataset.candidateIndex);
 
-  section.appendChild(button);
-});
+    const source = results[sourceIndex];
+    const candidate = source?.candidates?.[candidateIndex];
+
+    if (!source || !candidate || !source.sourceUrl) {
+      alert("Impossible de retrouver le candidat ou son lien source.");
+      return;
+    }
+
+    const confirmed = confirm(
+      `Confirmer que "${candidate.name}" correspond bien à "${source.sourceName}" ?\n\nLa source sera enregistrée et le lieu marqué comme vérifié.`
+    );
+
+    if (!confirmed) return;
+
+    const saved = window.saveVerifiedGpsMatch(
+      candidate,
+      source.sourceUrl
+    );
+
+    if (saved) {
+      button.textContent = "Source enregistrée · Lieu vérifié";
+      button.disabled = true;
+    }
+  });
   }
 
   
