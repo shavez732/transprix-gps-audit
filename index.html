@@ -103,6 +103,27 @@ function saveVerifiedPlaces() {
     JSON.stringify([...verifiedPlaces])
   );
 }
+ const GPS_METADATA_KEY = 'transprixGpsAuditMetadata';
+let gpsMetadata = {};
+
+try {
+  gpsMetadata = JSON.parse(
+    localStorage.getItem(GPS_METADATA_KEY) || '{}'
+  );
+
+  if (!gpsMetadata || typeof gpsMetadata !== 'object' || Array.isArray(gpsMetadata)) {
+    gpsMetadata = {};
+  }
+} catch (e) {
+  gpsMetadata = {};
+}
+
+function saveGpsMetadata() {
+  localStorage.setItem(
+    GPS_METADATA_KEY,
+    JSON.stringify(gpsMetadata)
+  );
+ }
 
 function updateVerifiedCount() {
   $('verifiedN').textContent =
