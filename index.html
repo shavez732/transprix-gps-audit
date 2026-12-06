@@ -57,7 +57,39 @@ Collez un lien par ligne : Google Maps, liens courts Google Maps, OpenStreetMap,
 </main>
 <script>
 const $ = id => document.getElementById(id);
+
 let linksOut = [], auditOut = [];
+
+const VERIFIED_STORAGE_KEY = 'transprixGpsAuditVerified';
+let verifiedPlaces = new Set();
+
+try {
+  const saved = JSON.parse(
+    localStorage.getItem(VERIFIED_STORAGE_KEY) || '[]'
+  );
+  if (Array.isArray(saved)) {
+    verifiedPlaces = new Set(saved);
+  }
+} catch (e) {
+  verifiedPlaces = new Set();
+}
+
+function placeKey(x) {
+  return `${x.file}::${x.name}::${x.lat}::${x.lon}`;
+}
+
+function saveVerifiedPlaces() {
+  localStorage.setItem(
+    VERIFIED_STORAGE_KEY,
+    JSON.stringify([...verifiedPlaces])
+  );
+}
+
+function updateVerifiedCount() {
+  $('verifiedN').textContent =
+    auditOut.filter(x => x.verified).length;
+}
+
 
 document.querySelectorAll('.tab').forEach(b => {
   b.onclick = () => {
