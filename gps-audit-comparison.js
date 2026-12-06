@@ -264,7 +264,7 @@ const sourceLink = x.source
             place.name
           );
 
-       if (similarity <= 0 && distance > tolerance) return null; 
+        // Ne pas rejeter un candidat uniquement parce que son nom est différent.
 
           const distance = distanceM(
             {
