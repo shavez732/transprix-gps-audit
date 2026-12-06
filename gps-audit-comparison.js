@@ -405,6 +405,7 @@ const sourceLink = x.source
     container.innerHTML = html;
   }
 
+  
   function compareGPS() {
     if (!Array.isArray(auditOut) || !auditOut.length) {
       alert("Charge d'abord les fichiers de villes.");
@@ -417,84 +418,45 @@ const sourceLink = x.source
       return;
     }
 
-    const tolerance = Math.max(0,
-      Math.min(5000, Number($("gpsTolerance").value) || 0)
+    const tolerance = Math.max(50,
+      Math.min(5000, Number($("gpsTolerance").value) || 500)
     );
 
-    const counts = {
-      "Concordant": 0,
-      "Écart détecté": 0,
-      "Sans source exacte": 0,
-      "Ambigu": 0
-    };
+    const results = findGPSCandidates(tolerance);
 
-    auditOut.forEach(place => {
-      place.distance = null;
-      place.source = null;
+    const totalCandidates = results.reduce(
+      (total, source) => total + source.candidates.length,
+      0
+    );
 
-      const key = norm(place.name);
+    const sourcesWithCandidates = results.filter(
+      source => source.candidates.length > 0
+    ).length;
 
-      const matches = linksOut.filter(link =>
-        link.ok &&
-        link.name &&
-        norm(link.name) === key &&
-        Number.isFinite(Number(link.lat)) &&
-        Number.isFinite(Number(link.lon))
-      );
+    const sourcesWithoutCandidates = results.filter(
+      source => source.candidates.length === 0
+    ).length;
 
-      if (matches.length === 0) {
-        place.geo = "Sans source exacte";
-      } else if (matches.length > 1) {
-        place.geo = "Ambigu";
-      } else {
-        const source = matches[0];
+    const sourcesAmbiguous = results.filter(
+      source => source.candidates.length > 1
+    ).length;
 
-        place.distance = distanceM(
-          {lat: Number(place.lat), lon: Number(place.lon)},
-          {lat: Number(source.lat), lon: Number(source.lon)}
-        );
+    $("gpsGood").textContent = sourcesWithCandidates;
+    $("gpsBad").textContent = totalCandidates;
+    $("gpsMissing").textContent = sourcesWithoutCandidates;
+    $("gpsAmbiguous").textContent = sourcesAmbiguous;
 
-        place.source = source.url;
-        place.sourceLat = Number(source.lat);
-        place.sourceLon = Number(source.lon);
+    renderCandidates(results);
 
-        place.geo = place.distance <= tolerance
-          ? "Concordant"
-          : "Écart détecté";
-      }
-
-      counts[place.geo]++;
-    });
-
-    $("gpsGood").textContent = counts["Concordant"];
-    $("gpsBad").textContent = counts["Écart détecté"];
-    $("gpsMissing").textContent = counts["Sans source exacte"];
-    $("gpsAmbiguous").textContent = counts["Ambigu"];
-
-    const corrections = auditOut
-      .filter(x => x.geo === "Écart détecté")
-      .map(x => `
- // Fichier : ${x.file}
- // Ligne : ${x.line || "à retrouver"}
- // Écart : ${x.distance.toFixed(1)} mètres
- // Source GPS : ${x.source}
- ${JSON.stringify(x.name)}: {
-   lat: ${x.sourceLat},
-   lon: ${x.sourceLon}
- },
-      `.trim())
-      .join("\n\n");
-
-    $("gpsCorrections").textContent = corrections ||
-      "Aucune correction proposée. Vérifie les lieux sans source exacte ou ambigus.";
-
-    renderTable();
+    $("gpsCorrections").textContent =
+      "Aucune correction automatique. Examine les candidats et confirme manuellement chaque association avant toute modification.";
 
     if ($("auditStatus")) {
       $("auditStatus").textContent =
-        "Comparaison terminée. Les coordonnées proches sont concordantes avec la source fournie, mais cela ne certifie pas indépendamment l'identité du lieu.";
+        `Recherche terminée : ${totalCandidates} candidat(s) trouvé(s) dans un rayon de ${tolerance} mètres. Aucune coordonnée ni aucun statut n'a été modifié.`;
     }
   }
+
 
   function connect() {
     createPanel();
