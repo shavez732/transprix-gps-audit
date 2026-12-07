@@ -828,8 +828,19 @@ $('auditResults').innerHTML = auditOut.map((x, i) => {
       <td>
         <input type="text" data-gps-source="${i}" value="${esc(x.source || '')}" placeholder="Coller le lien de la source GPS">
         <div class="gps-source-preview">${sourceLink}</div>
-        <a href="${esc(x.searchUrl)}" target="_blank" rel="noopener noreferrer">Recherche Google Maps</a><br>
-        <a href="${esc(x.pointUrl)}" target="_blank" rel="noopener noreferrer">Point enregistré</a>
+        <div>
+  <a href="${esc(x.searchUrl)}" target="_blank" rel="noopener noreferrer">Recherche Google Maps</a>
+  <button type="button" data-send-extractor="${i}" data-link-type="search">
+    Envoyer vers l’extracteur de masse
+  </button>
+</div>
+
+<div>
+  <a href="${esc(x.pointUrl)}" target="_blank" rel="noopener noreferrer">Point enregistré</a>
+  <button type="button" data-send-extractor="${i}" data-link-type="point">
+    Envoyer vers l’extracteur de masse
+  </button>
+</div>
       </td>
     </tr>
   `;
@@ -877,6 +888,50 @@ $('auditResults').addEventListener('change', e => {
 });
 
 $('auditResults').onclick = e => {
+
+  // Envoyer un lien directement dans l'extracteur de masse.
+  const sendButton = e.target.closest('[data-send-extractor]');
+
+  if (sendButton) {
+    const index = Number(sendButton.dataset.sendExtractor);
+    const record = auditOut[index];
+
+    const link = sendButton.dataset.linkType === 'search'
+      ? record?.searchUrl
+      : record?.pointUrl;
+
+    if (!record || !/^https?:\/\//i.test(link || '')) {
+      alert('Impossible de retrouver ce lien.');
+      return;
+    }
+
+    const textarea = $('links');
+
+    const lines = textarea.value
+      .split(/\r?\n/)
+      .map(line => line.trim())
+      .filter(Boolean);
+
+    const number = lines.length + 1;
+
+    lines.push(`${number}.${link}`);
+
+    textarea.value = lines.join('\n');
+
+    // Ouvrir automatiquement l'onglet Extracteur.
+    document.querySelector('.tab[data-page="extract"]').click();
+
+    textarea.focus();
+
+    $('extractStatus').textContent =
+      `Lien de "${record.name}" ajouté sous le numéro ${number}.`;
+
+    sendButton.textContent = `Lien ajouté (${number})`;
+
+    return;
+  }
+
+  // Conserver la fonction existante de validation GPS.
   const btn = e.target.closest('[data-verify]');
   if (!btn) return;
 
