@@ -15,6 +15,20 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;p
 .scroll{overflow:auto}.code{white-space:pre-wrap;background:#102033;color:#e5efff;padding:12px;border-radius:8px;overflow-wrap:anywhere}
 .badge{padding:4px 8px;border-radius:20px;background:#eef2f6}.ok{background:#e0f4e7;color:#176535}.bad{background:#fde8e7;color:#a32b24}.warn{background:#fff1d5;color:#825400}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:15px 0}.stat{background:#f1f5f9;padding:13px;border-radius:9px}.stat b{display:block;font-size:23px}.small{font-size:12px;color:#66788d}
+ .source-send-row{
+  display:flex;
+  align-items:center;
+  gap:5px;
+}
+.source-send-row input{
+  min-width:0;
+  flex:1;
+}
+.source-send-btn{
+  padding:7px 9px;
+  font-size:11px;
+  white-space:nowrap;
+}
  .page-nav{
   position:fixed;
   right:14px;
@@ -826,7 +840,12 @@ $('auditResults').innerHTML = auditOut.map((x, i) => {
         </select>
       </td>
       <td>
-        <input type="text" data-gps-source="${i}" value="${esc(x.source || '')}" placeholder="Coller le lien de la source GPS">
+        <div class="source-send-row">
+  <input type="text" data-gps-source="${i}" value="${esc(x.source || '')}" placeholder="Coller le lien de vérification GPS">
+  <button type="button" class="source-send-btn" data-send-extractor="${i}" data-link-type="source">
+    Envoyer
+  </button>
+</div>
         <div class="gps-source-preview">${sourceLink}</div>
         <div>
   <a href="${esc(x.searchUrl)}" target="_blank" rel="noopener noreferrer">Recherche Google Maps</a>
