@@ -915,9 +915,15 @@ $('auditResults').onclick = e => {
     const index = Number(sendButton.dataset.sendExtractor);
     const record = auditOut[index];
 
-    const link = sendButton.dataset.linkType === 'search'
-      ? record?.searchUrl
-      : record?.pointUrl;
+    const linkType = sendButton.dataset.linkType;
+
+const link = linkType === 'search'
+  ? record?.searchUrl
+  : linkType === 'source'
+    ? record?.source || $('auditResults').querySelector(
+        `[data-gps-source="${index}"]`
+      )?.value.trim()
+    : record?.pointUrl;
 
     if (!record || !/^https?:\/\//i.test(link || '')) {
       alert('Impossible de retrouver ce lien.');
