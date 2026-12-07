@@ -943,15 +943,12 @@ const link = linkType === 'search'
 
     textarea.value = lines.join('\n');
 
-    // Ouvrir automatiquement l'onglet Extracteur.
-    document.querySelector('.tab[data-page="extract"]').click();
-
-    textarea.focus();
-
+        // Garder l'utilisateur sur la page actuelle.
     $('extractStatus').textContent =
       `Lien de "${record.name}" ajouté sous le numéro ${number}.`;
 
-    sendButton.textContent = `Lien ajouté (${number})`;
+    // Afficher une validation visuelle.
+    sendButton.textContent = '✓ Envoyé';
 
     return;
   }
